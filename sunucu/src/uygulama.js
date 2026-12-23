@@ -1,0 +1,25 @@
+import express from 'express';
+import { binaRotalari } from './rotalar/binalar.js';
+import { telefonRotalari } from './rotalar/telefonlar.js';
+import { sarsintiRotalari } from './rotalar/sarsintilar.js';
+import { yoneticiRotalari } from './rotalar/yonetici.js';
+
+export function uygulamaOlustur(db) {
+  const uygulama = express();
+  uygulama.use(express.json());
+
+  uygulama.get('/saglik', (istek, cevap) => {
+    cevap.json({ durum: 'çalışıyor', zaman: Date.now() });
+  });
+
+  uygulama.use('/binalar', binaRotalari(db));
+  uygulama.use('/binalar', yoneticiRotalari(db));
+  uygulama.use('/telefonlar', telefonRotalari(db));
+  uygulama.use('/sarsintilar', sarsintiRotalari(db));
+
+  uygulama.use((istek, cevap) => {
+    cevap.status(404).json({ hata: 'Böyle bir adres yok' });
+  });
+
+  return uygulama;
+}

@@ -1,0 +1,27 @@
+# mobil
+
+BeatList'in Android ve iPhone uygulaması. Expo SDK 58 (React Native) kullanır. **Sorumlu: K7, K8**
+
+```bash
+npm install
+npm start      # çıkan QR kodu Expo Go ile okut
+```
+
+Sunucuya bağlanmak için `.env.example` dosyasını `.env` adıyla kopyala ve bilgisayarının IP adresini yaz.
+
+`app/` klasöründeki her dosya bir ekrandır.
+
+| Dosya | Görevi | Kart |
+|---|---|---|
+| `app/index.js` | Giriş ekranı ve bildirim izni | M2 |
+| `app/binaya-katil.js` | QR okutma veya kod yazma | M4 |
+| `app/ana-ekran.js` | Durum bilgisi ve canlı grafik | M5 |
+| `app/alarm.js` | Alarm ekranı | M6 |
+| `app/test-modu.js` | Sensör kaydı | M8 |
+| `app/yonetici.js` | Yönetici ekranları | M10 |
+| `src/sunucu.js` | Sunucuya istek atar | M4 |
+| `src/canliBaglanti.js` | WebSocket | M3, M7 |
+| `src/bildirim.js` | Bildirim izni ve yerel bildirim | M2, M3 |
+| `src/algilama.js` | İvmeölçeri `algilama/` koduna bağlar | M11 |
+
+Paketlerin hepsi kurulu gelir. Yeni paket gerekirse `npm install` yerine `npx expo install paket-adi` kullan, SDK 58'e uyan sürümü seçer.

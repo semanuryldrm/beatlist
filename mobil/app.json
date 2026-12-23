@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "BeatList",
+    "slug": "beatlist",
+    "scheme": "beatlist",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.beatlist.app"
+    },
+    "android": {
+      "package": "com.beatlist.app"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-notifications",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Binanın QR kodunu okutmak için kamera gerekir.",
+          "recordAudioAndroid": false
+        }
+      ]
+    ]
+  }
+}
