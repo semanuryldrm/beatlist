@@ -1,24 +1,28 @@
 {
   "expo": {
-    "name": "mobil",
-    "slug": "mobil",
-    "version": "1.0.0",
+    "name": "BeatList",
+    "slug": "beatlist",
+    "scheme": "beatlist",
+    "version": "0.1.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": false,
+      "bundleIdentifier": "com.beatlist.app"
     },
     "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      "package": "com.beatlist.app"
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    }
+    "plugins": [
+      "expo-router",
+      "expo-notifications",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Binanın QR kodunu okutmak için kamera gerekir.",
+          "recordAudioAndroid": false
+        }
+      ]
+    ]
   }
 }
