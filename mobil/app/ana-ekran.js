@@ -2,14 +2,17 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { useFocusEffect } from 'expo-router';
 import { Accelerometer } from 'expo-sensors';
 import { useCallback, useContext, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Dugme } from '../bilesenler/Dugme';
 import { Ekran } from '../bilesenler/Ekran';
 import { binaKoduGetir } from '../src/bina';
 import { BaglantiDurumu } from '../src/canliBaglanti';
 import { RENKLER } from '../src/renkler';
 
-// Geçici eşik (g). Bu değerin altı "sabit" sayılır, gerçeğini K1 ve K2 kayıtlarla seçecek.
-const ESIK = 0.02;
+// Geçici başlangıç eşiği (g). K1 ve K2 test kayıtlarından değer çıkınca ONERILEN_ESIK buraya yazılır.
+const BASLANGIC_ESIK = 0.02;
+const ONERILEN_ESIK = null; // null: henüz belirlenmedi
+
 const GRAFIK_OLCEK = 1500; // 0.1 g = 150 piksel
 const GRAFIK_BOYU = 150;
 const CUBUK_SAYISI = 60; // 100 ms'de bir çubuk, yani son 6 saniye
@@ -21,7 +24,10 @@ export default function AnaEkran() {
   const [binaKodu, setBinaKodu] = useState(null);
   const [grafik, setGrafik] = useState(() => Array(CUBUK_SAYISI).fill(0));
   const [ortalama, setOrtalama] = useState(0);
-  const sabit = ortalama < ESIK;
+  const [esik, setEsik] = useState(BASLANGIC_ESIK);
+  const [esikGirdi, setEsikGirdi] = useState('');
+  const [esikHata, setEsikHata] = useState('');
+  const sabit = ortalama < esik;
 
   useEffect(() => {
     binaKoduGetir().then(setBinaKodu);
@@ -33,12 +39,11 @@ export default function AnaEkran() {
       const tampon = [];
       Accelerometer.setUpdateInterval(20); // saniyede 50 ölçüm
       const abonelik = Accelerometer.addListener(({ x, y, z }) => {
-        // YAPILACAK (M11): A1 birleşince algilama/ klasöründeki titresimHesapla kullanılacak
         tampon.push(Math.abs(Math.hypot(x, y, z) - 1));
         if (tampon.length > TAMPON_BOYU) tampon.shift();
       });
 
-      // Ekranı her ölçümde değil saniyede 10 kez yeniliyoruz, telefon ısınmasın
+      // Ekranı her ölçümde değil saniyede 10 kez yeniliyoruz
       const zamanlayici = setInterval(() => {
         if (tampon.length === 0) return;
         const enBuyuk = Math.max(...tampon.slice(-5)); // son 100 ms
@@ -53,9 +58,22 @@ export default function AnaEkran() {
     }, []),
   );
 
+  function esikUygula() {
+    // Türkçe klavyede ondalık ayırıcı virgüldür
+    const deger = parseFloat(esikGirdi.trim().replace(',', '.'));
+    if (isNaN(deger) || deger < 0.001 || deger > 1) {
+      setEsikHata('0,001 ile 1,000 arasında bir değer girin.');
+      return;
+    }
+    setEsik(Number(deger.toFixed(4)));
+    setEsikGirdi('');
+    setEsikHata('');
+  }
+
   return (
     <Ekran baslik="Ana ekran" aciklama={`Bina kodu: ${binaKodu ?? 'henüz katılmadın'}`}>
       <Text style={stil.bilgi}>{baglanti}</Text>
+
       <View style={[stil.rozet, { backgroundColor: sabit ? '#2E7D32' : '#E65100' }]}>
         <Text style={stil.rozetYazi}>{sabit ? 'Sabit' : 'Hareketli'}</Text>
       </View>
@@ -68,7 +86,7 @@ export default function AnaEkran() {
               stil.cubuk,
               {
                 height: Math.min(GRAFIK_BOYU, Math.max(2, deger * GRAFIK_OLCEK)),
-                backgroundColor: deger >= ESIK ? '#E65100' : '#90A4AE',
+                backgroundColor: deger >= esik ? '#E65100' : '#90A4AE',
               },
             ]}
           />
@@ -76,6 +94,27 @@ export default function AnaEkran() {
       </View>
       <Text style={stil.bilgi}>Son 6 saniye, titreşim (g)</Text>
       <Text style={stil.bilgi}>Son 1 saniyenin ortalaması: {ortalama.toFixed(4)} g</Text>
+
+      <View style={stil.kart}>
+        <Text style={stil.kartBaslik}>Eşik değeri</Text>
+        <Text style={stil.esikDeger}>{esik} g</Text>
+        <Text style={stil.bilgi}>
+          {ONERILEN_ESIK !== null
+            ? `Önerilen (test sonucu): ${ONERILEN_ESIK} g`
+            : 'Önerilen değer henüz belirlenmedi, K1 ve K2 analizi bekleniyor.'}
+        </Text>
+
+        <TextInput
+          style={stil.girdi}
+          value={esikGirdi}
+          onChangeText={setEsikGirdi}
+          keyboardType="decimal-pad"
+          placeholder="Yeni değer, örnek: 0,05"
+          placeholderTextColor="#8A94A6"
+        />
+        {esikHata ? <Text style={stil.hata}>{esikHata}</Text> : null}
+        <Dugme yazi="Eşiği kaydet" onPress={esikUygula} />
+      </View>
     </Ekran>
   );
 }
@@ -94,4 +133,18 @@ const stil = StyleSheet.create({
     backgroundColor: RENKLER.kutu,
   },
   cubuk: { width: 3, borderRadius: 1 },
+  kart: { gap: 10, padding: 16, borderRadius: 12, backgroundColor: RENKLER.kutu },
+  kartBaslik: { fontSize: 17, fontWeight: '700', textAlign: 'center', color: RENKLER.yazi },
+  esikDeger: { fontSize: 32, fontWeight: '700', textAlign: 'center', color: RENKLER.ana },
+  girdi: {
+    borderWidth: 2,
+    borderColor: RENKLER.kutu,
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    fontSize: 18,
+    color: RENKLER.yazi,
+  },
+  hata: { fontSize: 14, textAlign: 'center', color: RENKLER.alarm, fontWeight: '700' },
 });

@@ -8,7 +8,7 @@ import { Ekran } from '../bilesenler/Ekran';
 import { kaydiYaz } from '../src/kayit';
 import { RENKLER } from '../src/renkler';
 
-const HAREKETLER = ['sallama', 'vurma', 'dusurme', 'yurume'];
+const HAREKETLER = ['sabit', 'sallama', 'vurma', 'dusurme', 'yurume'];
 const KISILER = ['K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8'];
 
 export default function TestModu() {
