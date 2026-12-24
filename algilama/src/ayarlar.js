@@ -5,6 +5,9 @@ export const AYARLAR = {
   // Saniyede 50 ölçüm (50 Hz), yani 20 milisaniyede bir
   olcumAraligiMs: 20,
 
+  // Yerçekimi son 1 saniyedeki ölçümlerin ortanca değerinden bulunur
+  yercekimiSuresiMs: 1000,
+
   // STA: son 1 saniye, LTA: son 10 saniye
   staSuresiMs: 1000,
   ltaSuresiMs: 10000,
