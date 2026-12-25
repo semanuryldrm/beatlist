@@ -49,7 +49,7 @@ Telefon alarmı başlatınca sunucuya "alarm başladı" cevabı yollar. Gecikme,
 
 Süre hem ilk hem ikinci haberden itibaren hesaplanır. Cevabın sunucuya dönüş süresi de ölçüme dahildir.
 
-Ölçüm, haber sunucuya geldiği anda başlar. Telefonun sarsıntıyı algılaması için geçen süre buna dahil değildir. Bu süre bilgisayardaki denemelerde yaklaşık 1–1,5 saniyedir, çünkü titreşimin en az 1 saniye sürmesi beklenir. Kullanıcının hissettiği toplam süre bu yüzden ölçülen gecikmeden daha uzundur.
+Ölçüm, haber sunucuya geldiği anda başlar. Telefonun sarsıntıyı algılaması için geçen süre buna dahil değildir. Bu süre yaklaşık 1,5 saniyedir, çünkü masaya vurma ve telefonu elden alma yanlış alarm vermesin diye titreşimin en az 1,5 saniye sürmesi beklenir. Kullanıcının hissettiği toplam süre bu yüzden ölçülen gecikmeden daha uzundur. 1,5 saniyelik değer, deprem tablasında telefonla alınan tek bir sallama kaydı bilgisayarda çalıştırılarak ölçülmüştür, tabla testlerinden sonra güncellenecektir.
 
 **Ölçülen değer:** Gerçek telefonlarla yapılacak testten sonra yazılacak (S9, A8).
 
