@@ -11,8 +11,8 @@ import {
   yeterinceUzunMu,
 } from '../src/index.js';
 
-// İlk eşiklere göre çalışır; gerektiğinde test özel ayar kullanır.
-const TEST_AYARLARI = { ...AYARLAR, titresimEsigi: 0.05, oranEsigi: 3 };
+// Gerçek varsayılan eşiklerle çalışır; gerektiğinde test özel ayar kullanır.
+const TEST_AYARLARI = { ...AYARLAR };
 
 /**
  * Örnek ölçüm üretir. Gerçek telefondaki gibi küçük bir gürültü vardır ve
@@ -213,10 +213,12 @@ test('A6: eğik duran telefon yeni konumunda sabitse sallama algılanır', () =>
 });
 
 test('A6: birkaç saniye hafif başlayıp güçlenen titreşim kaçırılmaz', () => {
-  const hafif = { sure: 4000, siddet: 0.04 };
+  const hafif = { sure: 4000, siddet: 0.06 };
   const kuvvetli = { sure: 4000, siddet: 0.3 };
   const sonuclar = algilayicidanGecir(ornekOlcumler([SAKIN, hafif, kuvvetli]));
   const kuvvetliBaslangic = SAKIN.sure + hafif.sure;
+  assert.equal(sonuclar.filter((s) => s.zaman < kuvvetliBaslangic).at(-1).sabit, true,
+    'tabla üzerindeki düşük titreşim sabitlik eşiğinin altında kalmalı');
   const ilk = sonuclar.find((s) => s.sarsinti);
   assert.ok(ilk, 'güçlenen sarsıntı bulunamadı');
   const gecikme = ilk.zaman - kuvvetliBaslangic;
@@ -225,12 +227,27 @@ test('A6: birkaç saniye hafif başlayıp güçlenen titreşim kaçırılmaz', (
 });
 
 test('A6: uzun veya kesintiye uğrayan hafif hareket sabitlik şartını aşamaz', () => {
-  const hafif = { sure: 4000, siddet: 0.04 };
-  const kuvvetli = { sure: 4000, siddet: 0.3 };
-  const kesintili = ornekOlcumler([SAKIN, hafif, { sure: 1000, siddet: 0 }, kuvvetli]);
-  const uzun = ornekOlcumler([SAKIN, { ...hafif, sure: 8000 }, kuvvetli]);
-  assert.equal(sarsintiVarMi(algilayicidanGecir(kesintili)), false);
-  assert.equal(sarsintiVarMi(algilayicidanGecir(uzun)), false);
+  // Sabitlik ve güçlü titreşim eşiği arasındaki dar bantta 100 ms arayla
+  // kısa darbeler üret; medyan yerçekimi değişmesin.
+  const siddet = (TEST_AYARLARI.sabitlikEsigi + TEST_AYARLARI.titresimEsigi) / 2;
+  function onculVeri(sure, ara) {
+    const olcumler = [];
+    const kuvvetliBaslangic = SAKIN.sure + sure + ara;
+    for (let zaman = 0; zaman < kuvvetliBaslangic + 4000; zaman += 20) {
+      let x = 0;
+      if (zaman >= SAKIN.sure && zaman < SAKIN.sure + sure && zaman % 100 === 0) {
+        x = siddet;
+      } else if (zaman >= kuvvetliBaslangic) {
+        x = 0.5 * Math.sin(2 * Math.PI * 3 * zaman / 1000);
+      }
+      olcumler.push({ zaman, x, y: 0, z: 1 });
+    }
+    return olcumler;
+  }
+  // Aynı kesintisiz öncül 6 saniyelik sınır içinde kabul edilmeli.
+  assert.equal(sarsintiVarMi(algilayicidanGecir(onculVeri(4000, 0))), true);
+  assert.equal(sarsintiVarMi(algilayicidanGecir(onculVeri(4000, 1000))), false);
+  assert.equal(sarsintiVarMi(algilayicidanGecir(onculVeri(8000, 0))), false);
 });
 
 test('A6: sakin telefonda ve kısa darbede sarsıntı bulunmaz', () => {
@@ -242,13 +259,13 @@ test('A6: sakin telefonda ve kısa darbede sarsıntı bulunmaz', () => {
 
 test('A6: baştan beri hareket eden telefon elenir', () => {
   // Elde ya da cepte taşınırken hareket bir anda güçlense de öncesinde sabitlik yok
-  const tasima = [{ sure: 12000, siddet: 0.06 }, { sure: 4000, siddet: 0.6 }];
+  const tasima = [{ sure: 12000, siddet: 0.12 }, { sure: 4000, siddet: 0.7 }];
   const sonuclar = algilayicidanGecir(ornekOlcumler(tasima));
   assert.ok(sonuclar.some((s) => s.oran >= TEST_AYARLARI.oranEsigi), 'oran eşiği aşılmalıydı');
   assert.equal(sarsintiVarMi(sonuclar), false);
 });
 
-test('A6: vurmanın hemen ardından gelen sarsıntı kaçmaz', () => {
+test('A6: sert darbe eşiğini aşmayan kısa vurmanın ardından gelen sarsıntı kaçmaz', () => {
   const darbe = { sure: 200, siddet: 0.8 };
   const veri = [SAKIN, darbe, { sure: 1000, siddet: 0 }, { sure: 4000, siddet: 0.4 }];
   assert.equal(sarsintiVarMi(algilayicidanGecir(ornekOlcumler(veri))), true);
@@ -280,8 +297,8 @@ test('A6: bitmiş sarsıntı eşik altındaki yeni hareketle tekrar algılanmaz'
   let sonOranEsigiAsildi = false;
   let yenidenSarsinti = false;
   for (let zaman = 0; zaman < 25000; zaman += 20) {
-    const siddet = zaman >= 11000 && zaman < 13000 ? 0.07 :
-      zaman >= 21000 && zaman < 23000 ? 0.04 : 0;
+    const siddet = zaman >= 11000 && zaman < 13000 ? 0.12 :
+      zaman >= 21000 && zaman < 23000 ? 0.06 : 0;
     const x = siddet * Math.sin(2 * Math.PI * 3 * zaman / 1000);
     const sonuc = algilayici.olcumEkle({ zaman, x, y: 0, z: 1 });
     if (zaman < 21000) ilkSarsinti ||= sonuc.sarsinti;
@@ -327,5 +344,44 @@ test('A6: yeniden sabit kalan telefon ikinci gerçek sarsıntıyı algılar', ()
   assert.ok(sonuclar.some((s) => s.zaman >= 19000 && s.sarsinti));
 });
 
-// Kartını yaparken ilgili satırı gerçek teste çevir.
+test('A5: 2 g üzerindeki art arda darbeler 1,5 saniyeyi aşsa da alarm vermez', () => {
+  const veri = [];
+  for (let zaman = 0; zaman < 18000; zaman += 20) {
+    // İki saniye boyunca 200 ms aralıkla sert vuruş.
+    const x = zaman >= 11000 && zaman < 13000 && zaman % 200 === 0 ? 3.5 : 0;
+    veri.push({ zaman, x, y: 0, z: 1 });
+  }
+  // Engelin olmadığı aynı akış gerçekten yanlış alarm üretebilmelidir.
+  assert.equal(sarsintiVarMi(algilayicidanGecir(veri, { ...TEST_AYARLARI, darbeEsigi: Infinity })), true);
+  assert.equal(sarsintiVarMi(algilayicidanGecir(veri)), false);
+});
+
+test('A5: sert darbe alarmı tam 3 saniye boyunca engeller, sonra koşullar sağlanırsa izin verir', () => {
+  const darbeZamani = 11000;
+  const veri = [];
+  for (let zaman = 0; zaman < 18000; zaman += 20) {
+    const x = zaman === darbeZamani ? 3.5 :
+      zaman > darbeZamani && zaman < 16000 ? 0.75 * Math.sin(2 * Math.PI * 3 * zaman / 1000) : 0;
+    veri.push({ zaman, x, y: 0, z: 1 });
+  }
+  const sonuclar = algilayicidanGecir(veri);
+  const sinir = darbeZamani + TEST_AYARLARI.darbeSuresiMs;
+  assert.equal(sarsintiVarMi(sonuclar.filter((s) => s.zaman <= sinir)), false);
+  assert.equal(sonuclar.find((s) => s.sarsinti)?.zaman, sinir + 20);
+});
+
+test('A5: tam 2 g sert darbe olarak sayılmaz', () => {
+  const veri = [];
+  for (let zaman = 0; zaman < 18000; zaman += 20) {
+    const x = zaman === 11000 ? 2 :
+      zaman > 11000 && zaman < 16000 ? 0.75 * Math.sin(2 * Math.PI * 3 * zaman / 1000) : 0;
+    veri.push({ zaman, x, y: 0, z: 1 });
+  }
+  const ilk = algilayicidanGecir(veri).find((s) => s.sarsinti);
+  assert.ok(ilk, 'eşit darbe eşiği alarmı engellememeli');
+  assert.ok(ilk.zaman >= 11000 + TEST_AYARLARI.enAzSureMs &&
+    ilk.zaman < 11000 + TEST_AYARLARI.darbeSuresiMs);
+});
+
+// A5'in kalan 15 gerçek CSV ile tam doğrulaması henüz bekleniyor.
 test.todo('A5: sallama kayıtları yakalanır, diğer üç hareket elenir');
