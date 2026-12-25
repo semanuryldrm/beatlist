@@ -5,6 +5,9 @@ import { WebSocket } from 'ws';
 import { veritabaniAc } from '../src/veritabani.js';
 import { uygulamaOlustur } from '../src/uygulama.js';
 import { canliBaglantiKur } from '../src/servisler/canliBaglanti.js';
+import { alarmKarariVer } from '../src/servisler/cokluOnay.js';
+import { gecikmeleriHesapla } from '../src/servisler/gecikme.js';
+import { pushYolla } from '../src/servisler/pushBildirimi.js';
 
 let db, sunucu, wss, adres;
 
@@ -43,13 +46,245 @@ test('canlı bağlantı açılır', async () => {
   assert.equal(mesaj.tip, 'merhaba');
 });
 
-// Kartını yaparken ilgili satırı gerçek teste çevir.
-test.todo('S2: bina oluşturulur, kod ve QR döner');
-test.todo('S3: telefon doğru binaya kaydolur');
-test.todo('S4: sarsıntı mesajı kaydedilir');
-test.todo('S5: iki farklı telefon alarm başlatır');
-test.todo('S5: tek telefonun iki mesajı alarm başlatmaz');
-test.todo('S5: 5 saniyeden geç gelen haber alarm başlatmaz');
-test.todo('S6: alarm sadece kendi binasının telefonlarına gider');
-test.todo('S8: 1 dakika içinde ikinci alarm başlamaz');
-test.todo('S10: gecikme doğru hesaplanır');
+// ---------- Yardımcılar ----------
+
+async function yolla(yol, veri) {
+  const cevap = await fetch(`http://${adres}${yol}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(veri),
+  });
+  return { kod: cevap.status, veri: await cevap.json() };
+}
+
+async function al(yol) {
+  const cevap = await fetch(`http://${adres}${yol}`);
+  return { kod: cevap.status, veri: await cevap.json() };
+}
+
+const binaAc = async (ad = 'Deneme') => (await yolla('/binalar', { ad })).veri;
+const telefonAc = async (bina, tur = 'android') => (await yolla('/telefonlar', { binaKodu: bina.kod, tur })).veri;
+const haberYaz = (telefon, zaman) =>
+  db.prepare('INSERT INTO sarsintilar (bina_id, telefon_id, sunucu_zamani) VALUES (?, ?, ?)').run(telefon.binaId, telefon.id, zaman);
+
+/** Koşul sağlanana kadar bekler, en fazla 2 saniye. */
+async function bekle(kosul) {
+  const bitis = Date.now() + 2000;
+  while (!(await kosul())) {
+    if (Date.now() > bitis) throw new Error('Beklenen durum oluşmadı');
+    await new Promise((tamam) => setTimeout(tamam, 10));
+  }
+}
+
+/** Telefon gibi bağlanır, gelen alarmları biriktirir. */
+async function canliBaglan(bina, telefon) {
+  const baglanti = new WebSocket(`ws://${adres}/canli`);
+  const alarmlar = [];
+  baglanti.on('message', (veri) => {
+    const mesaj = JSON.parse(veri);
+    if (mesaj.tip === 'alarm') alarmlar.push(mesaj);
+  });
+  await new Promise((acildi) => baglanti.once('open', acildi));
+  const mesajYolla = (mesaj) => baglanti.send(JSON.stringify(mesaj));
+  mesajYolla({ tip: 'baglan', telefonId: telefon.id });
+  await bekle(async () => (await al(`/binalar/${bina.kod}/telefonlar`)).veri.find((t) => t.id === telefon.id).bagli);
+  return { baglanti, alarmlar, mesajYolla };
+}
+
+// ---------- Kartlar ----------
+
+test('S1: bina ve ona bağlı telefon yazılıp geri okunur', () => {
+  const bina = db.prepare('INSERT INTO binalar (ad, kod, olusturma_zamani) VALUES (?, ?, ?)').run('Atölye', 'TEST02', 1);
+  db.prepare('INSERT INTO telefonlar (bina_id, tur, kayit_zamani) VALUES (?, ?, ?)').run(bina.lastInsertRowid, 'ios', 1);
+  const satir = db.prepare('SELECT b.ad, t.tur, t.rol FROM telefonlar t JOIN binalar b ON b.id = t.bina_id WHERE b.kod = ?').get('TEST02');
+  assert.deepEqual({ ...satir }, { ad: 'Atölye', tur: 'ios', rol: 'sakin' });
+});
+
+test('S2: bina oluşturulur, kod ve QR döner', async () => {
+  const { kod, veri } = await yolla('/binalar', { ad: 'A Blok' });
+  assert.equal(kod, 201);
+  assert.equal(veri.ad, 'A Blok');
+  assert.match(veri.kod, /^[A-HJ-NP-Z2-9]{6}$/);
+  assert.match(veri.qr, /^data:image\/png;base64,/);
+
+  assert.deepEqual((await al(`/binalar/${veri.kod}`)).veri, veri);
+  assert.equal((await al(`/binalar/${veri.kod.toLowerCase()}`)).kod, 200);
+  assert.equal((await al('/binalar/YANLIS')).kod, 404);
+  assert.equal((await yolla('/binalar', { ad: '  ' })).kod, 400);
+});
+
+test('S3: telefon doğru binaya kaydolur', async () => {
+  const bina = await binaAc('B Blok');
+  const { kod, veri } = await yolla('/telefonlar', { binaKodu: bina.kod, tur: 'android', bildirimAdresi: 'ExponentPushToken[a]' });
+  assert.equal(kod, 201);
+  assert.deepEqual(veri, { id: veri.id, binaId: bina.id, binaAdi: 'B Blok' });
+  const satir = db.prepare('SELECT bina_id, tur, rol, bildirim_adresi FROM telefonlar WHERE id = ?').get(veri.id);
+  assert.deepEqual({ ...satir }, { bina_id: bina.id, tur: 'android', rol: 'sakin', bildirim_adresi: 'ExponentPushToken[a]' });
+
+  assert.equal((await yolla('/telefonlar', { binaKodu: 'YANLIS', tur: 'ios' })).kod, 404);
+  assert.equal((await yolla('/telefonlar', { binaKodu: bina.kod, tur: 'windows' })).kod, 400);
+});
+
+test('S4: sarsıntı mesajı kaydedilir', async () => {
+  const telefon = await telefonAc(await binaAc());
+  const once = Date.now();
+  const { kod, veri } = await yolla('/sarsintilar', { telefonId: telefon.id, telefonZamani: 123 });
+  assert.equal(kod, 201);
+  assert.equal(veri.alarm, false);
+  const satir = db.prepare('SELECT * FROM sarsintilar WHERE id = ?').get(veri.id);
+  assert.equal(satir.bina_id, telefon.binaId);
+  assert.equal(satir.telefon_id, telefon.id);
+  assert.equal(satir.telefon_zamani, 123);
+  assert.ok(satir.sunucu_zamani >= once && satir.sunucu_zamani <= Date.now());
+
+  assert.equal((await yolla('/sarsintilar', { telefonId: 999999 })).kod, 404);
+});
+
+test('S5: iki farklı telefon alarm başlatır', async () => {
+  const bina = await binaAc();
+  const [bir, iki] = [await telefonAc(bina), await telefonAc(bina)];
+  assert.equal((await yolla('/sarsintilar', { telefonId: bir.id })).veri.alarm, false);
+  assert.equal((await yolla('/sarsintilar', { telefonId: iki.id })).veri.alarm, true);
+});
+
+test('S5: tek telefonun iki mesajı alarm başlatmaz', async () => {
+  const telefon = await telefonAc(await binaAc());
+  haberYaz(telefon, 1000);
+  haberYaz(telefon, 2000);
+  assert.equal(alarmKarariVer(db, telefon.binaId, 2000), null);
+});
+
+test('S5: farklı binalardaki iki telefon alarm başlatmaz', async () => {
+  const bir = await telefonAc(await binaAc());
+  const iki = await telefonAc(await binaAc());
+  haberYaz(bir, 1000);
+  haberYaz(iki, 1000);
+  assert.equal(alarmKarariVer(db, bir.binaId, 1000), null);
+  assert.equal(alarmKarariVer(db, iki.binaId, 1000), null);
+});
+
+test('S5: 5 saniyeden geç gelen haber alarm başlatmaz', async () => {
+  const bina = await binaAc();
+  const [bir, iki] = [await telefonAc(bina), await telefonAc(bina)];
+  haberYaz(bir, 1000);
+  haberYaz(iki, 6001);
+  assert.equal(alarmKarariVer(db, bina.id, 6001), null);
+});
+
+test('S6: alarm sadece kendi binasının telefonlarına gider', async () => {
+  const [a, b] = [await binaAc('A'), await binaAc('B')];
+  const [a1, a2, b1] = [await telefonAc(a), await telefonAc(a, 'ios'), await telefonAc(b)];
+  const [c1, c2, c3] = [await canliBaglan(a, a1), await canliBaglan(a, a2), await canliBaglan(b, b1)];
+
+  c1.baglanti.send('bu JSON değil'); // sunucu çökmemeli
+  await yolla('/sarsintilar', { telefonId: a1.id });
+  await yolla('/sarsintilar', { telefonId: a2.id });
+  await bekle(() => c1.alarmlar.length && c2.alarmlar.length);
+  assert.equal(c1.alarmlar.length, 1);
+  assert.deepEqual(Object.keys(c1.alarmlar[0]).sort(), ['alarmId', 'kararZamani', 'tip']);
+
+  // B binasına kendi alarmını yollayınca listesinde yalnızca o olmalı
+  await yolla('/sarsintilar', { telefonId: (await telefonAc(b)).id });
+  await yolla('/sarsintilar', { telefonId: b1.id });
+  await bekle(() => c3.alarmlar.length);
+  assert.equal(c3.alarmlar.length, 1);
+  assert.notEqual(c3.alarmlar[0].alarmId, c1.alarmlar[0].alarmId);
+  for (const c of [c1, c2, c3]) c.baglanti.close();
+});
+
+test('S6: kopan telefon yeniden bağlanıp alarm alır', async () => {
+  const bina = await binaAc();
+  const [bir, iki] = [await telefonAc(bina), await telefonAc(bina)];
+  const eski = await canliBaglan(bina, bir);
+  eski.baglanti.close();
+  await bekle(async () => !(await al(`/binalar/${bina.kod}/telefonlar`)).veri[0].bagli);
+
+  const yeni = await canliBaglan(bina, bir);
+  await yolla('/sarsintilar', { telefonId: bir.id });
+  await yolla('/sarsintilar', { telefonId: iki.id });
+  await bekle(() => yeni.alarmlar.length);
+  assert.equal(eski.alarmlar.length, 0);
+  yeni.baglanti.close();
+});
+
+test('S7: push doğru biçimde yollanır, geçersiz adres atlanır', async () => {
+  const yollanan = [];
+  const sahteExpo = {
+    chunkPushNotifications: (mesajlar) => [mesajlar],
+    sendPushNotificationsAsync: async (grup) => {
+      yollanan.push(...grup);
+      return grup.map(() => ({ status: 'ok', id: 'x' }));
+    },
+  };
+  await pushYolla(['ExponentPushToken[abc]', 'bozuk-adres'], { id: 7 }, sahteExpo);
+  assert.equal(yollanan.length, 1);
+  assert.equal(yollanan[0].to, 'ExponentPushToken[abc]');
+  assert.equal(yollanan[0].priority, 'high');
+  assert.equal(yollanan[0].channelId, 'alarm');
+  assert.deepEqual(yollanan[0].data, { alarmId: 7 });
+});
+
+test('S8: 1 dakika içinde ikinci alarm başlamaz', async () => {
+  const [bina, baska] = [await binaAc(), await binaAc()];
+  const [bir, iki] = [await telefonAc(bina), await telefonAc(bina)];
+  const [uc, dort] = [await telefonAc(baska), await telefonAc(baska)];
+  const sallama = (zaman) => {
+    haberYaz(bir, zaman);
+    haberYaz(iki, zaman);
+    return alarmKarariVer(db, bina.id, zaman);
+  };
+  assert.ok(sallama(100_000));
+  assert.equal(sallama(101_000), null);
+  assert.equal(sallama(159_999), null);
+
+  // Başka bina bu engelden etkilenmez
+  haberYaz(uc, 101_000);
+  haberYaz(dort, 101_000);
+  assert.ok(alarmKarariVer(db, baska.id, 101_000));
+
+  assert.ok(sallama(160_000));
+});
+
+test('S10: gecikme doğru hesaplanır', async () => {
+  const bina = await binaAc();
+  const [bir, iki] = [await telefonAc(bina), await telefonAc(bina)];
+  const t = Date.now() + 1000;
+  haberYaz(bir, t);
+  haberYaz(iki, t + 800);
+  const alarm = alarmKarariVer(db, bina.id, t + 800);
+  db.prepare('INSERT INTO alarm_cevaplari VALUES (?, ?, ?)').run(alarm.id, bir.id, t + 2000);
+  assert.deepEqual(gecikmeleriHesapla(db, alarm.id), [
+    { telefonId: bir.id, ilkHaberden: 2000, ikinciHaberden: 1200 },
+    { telefonId: iki.id, ilkHaberden: null, ikinciHaberden: null }, // cevap yok
+  ]);
+});
+
+test('S10, S11: alarm cevabı kaydedilir, yönetici verileri döner', async () => {
+  const bina = await binaAc();
+  const [bir, iki] = [await telefonAc(bina), await telefonAc(bina, 'ios')];
+  const c = await canliBaglan(bina, bir);
+  await yolla('/sarsintilar', { telefonId: bir.id });
+  await yolla('/sarsintilar', { telefonId: iki.id });
+  await bekle(() => c.alarmlar.length);
+
+  const { alarmId } = c.alarmlar[0];
+  const gecikmeOku = async () => (await al(`/binalar/${bina.kod}/alarmlar`)).veri[0].gecikmeler[0].ilkHaberden;
+  c.mesajYolla({ tip: 'alarm-basladi', alarmId });
+  await bekle(async () => (await gecikmeOku()) !== null);
+  const ilk = await gecikmeOku();
+  assert.ok(ilk >= 0 && ilk < 3000);
+
+  // İkinci cevap ilkini değiştirmez
+  await new Promise((tamam) => setTimeout(tamam, 50));
+  c.mesajYolla({ tip: 'alarm-basladi', alarmId });
+  await new Promise((tamam) => setTimeout(tamam, 50));
+  assert.equal(await gecikmeOku(), ilk);
+
+  assert.deepEqual((await al(`/binalar/${bina.kod}/telefonlar`)).veri, [
+    { id: bir.id, tur: 'android', rol: 'sakin', bagli: true },
+    { id: iki.id, tur: 'ios', rol: 'sakin', bagli: false },
+  ]);
+  assert.equal((await al('/binalar/YANLIS/telefonlar')).kod, 404);
+  assert.equal((await al('/binalar/YANLIS/alarmlar')).kod, 404);
+  c.baglanti.close();
+});

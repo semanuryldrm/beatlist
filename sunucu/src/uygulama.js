@@ -21,5 +21,12 @@ export function uygulamaOlustur(db) {
     cevap.status(404).json({ hata: 'Böyle bir adres yok' });
   });
 
+  // Hatalar da JSON döner. Express bu fonksiyonu dört parametresinden tanır.
+  uygulama.use((hata, istek, cevap, sonraki) => {
+    const kod = hata.status ?? 500;
+    if (kod >= 500) console.error(hata);
+    cevap.status(kod).json({ hata: kod < 500 ? 'İstek okunamadı' : 'Sunucu hatası' });
+  });
+
   return uygulama;
 }

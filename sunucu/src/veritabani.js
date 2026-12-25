@@ -61,3 +61,15 @@ export function veritabaniAc(dosya) {
 
   return db;
 }
+
+/** Bina koduna göre binayı bulur. Küçük harf ve boşluk sorun olmaz. Yoksa undefined döner. */
+export function binaBul(db, kod) {
+  if (typeof kod !== 'string') return undefined;
+  return db.prepare('SELECT id, ad, kod FROM binalar WHERE kod = ?').get(kod.trim().toUpperCase());
+}
+
+/** Telefonu numarasına göre bulur, yoksa undefined döner. */
+export function telefonBul(db, telefonId) {
+  if (!Number.isInteger(telefonId)) return undefined;
+  return db.prepare('SELECT id, bina_id FROM telefonlar WHERE id = ?').get(telefonId);
+}
