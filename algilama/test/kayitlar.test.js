@@ -40,3 +40,11 @@ for (const ad of dosyalar) {
     assert.equal(bulundu.includes(true), beklenen);
   });
 }
+
+// Sonuçlar yukarıda dosya dosya kontrol edilir, burada kayıt sayısına bakılır.
+test('A5: dört hareketin her birinden en az 5 kayıt var', () => {
+  for (const hareket of ['sallama', 'vurma', 'dusurme', 'yurume']) {
+    const sayi = dosyalar.filter((ad) => ad.startsWith(`${hareket}-`)).length;
+    assert.ok(sayi >= 5, `${hareket}: ${sayi} kayıt var`);
+  }
+});

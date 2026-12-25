@@ -382,6 +382,3 @@ test('A5: tam 2 g sert darbe olarak sayılmaz', () => {
   assert.ok(ilk.zaman >= 11000 + TEST_AYARLARI.enAzSureMs &&
     ilk.zaman < 11000 + TEST_AYARLARI.darbeSuresiMs);
 });
-
-// A5'in kalan 15 gerçek CSV ile tam doğrulaması henüz bekleniyor.
-test.todo('A5: sallama kayıtları yakalanır, diğer üç hareket elenir');

@@ -10,6 +10,7 @@ Telefonun hareketine bakıp "bu deprem benzeri bir sarsıntı mı?" sorusunu cev
 | `src/sure.js` | Titreşim en az ayardaki süre kadar sürdü mü diye bakar | A3 |
 | `src/ayarlar.js` | Eşikler ve süreler tek yerde | A5, A7 |
 | `src/algilayici.js` | Hepsini birleştirir, uygulama bunu çağırır | A6 |
+| `kayitlari-incele.js` | Kayıtların tablosunu yazdırır | A5 |
 | `kayitlar/` | Test moduyla toplanan hareket kayıtları | A4 |
 
 ## Nasıl kullanılır?
@@ -67,7 +68,7 @@ K1 (Xiaomi 15T Pro) ve K2 (Samsung Galaxy S23 FE) tarafından toplanan 21 kaydı
 
 ### Önerilen değerler
 
-| Ayar | Şimdi | Öneri | Neden |
+| Ayar | Önceki | Yeni | Neden |
 |---|---|---|---|
 | `titresimEsigi` | 0,05 g | 0,08 g | Tabla, dokunduktan sonra bir süre 0,05 g civarında salınıyor. Sallamaların ilk 1,5 saniyedeki ortalaması bunun üstünde. |
 | `sabitlikEsigi` | 0,02 g | 0,07 g | Lastikli tablada telefon 0,02 g'nin altına her zaman inmiyor. Bu yüzden iki sallama kaçtı. |
@@ -81,7 +82,7 @@ K1 (Xiaomi 15T Pro) ve K2 (Samsung Galaxy S23 FE) tarafından toplanan 21 kaydı
 
 "Sakin süre", hareketten önce titreşimin 0,07 g'nin altında kaldığı en uzun süredir. Alarm süresi hareketin başından ölçüldü.
 
-| Kayıt | Sakin süre | En yüksek titreşim | Şimdiki kod | Öneri |
+| Kayıt | Sakin süre | En yüksek titreşim | Önceki ayarlar | Yeni ayarlar |
 |---|---|---|---|---|
 | sallama-01-K1 | 13,9 sn | 0,4 g | 1,5 sn | 1,5 sn |
 | sallama-01-K2 | 11,9 sn | 0,4 g | 1,4 sn | 1,6 sn |
@@ -105,7 +106,7 @@ K1 (Xiaomi 15T Pro) ve K2 (Samsung Galaxy S23 FE) tarafından toplanan 21 kaydı
 | yurume-05-K2 | 12,9 sn | 1,8 g | yok | yok |
 | sabit-01-K2 | 16,9 sn | 0,2 g | yok | yok |
 
-K1/K2'nin bildirdiği deneyde önceki kod 21 kaydın 15'inde, öneri 21'inde de doğru sonuç verdi. Bu sonuçlar eşik seçiminde kullanılan aynı kayıtlar üzerindedir; bağımsız doğrulama değildir. Bu dalda bulunan altı CSV yeni ayarlarla yeniden test edildi ve geçti. Diğer 15 CSV depoya eklendiğinde aynı testler çalıştırılacak; yeni kayıtlarla genelleme A7'de kontrol edilecek.
+K1/K2'nin bildirdiği deneyde önceki kod 21 kaydın 15'inde, öneri 21'inde de doğru sonuç verdi. Bu sonuçlar eşik seçiminde kullanılan aynı kayıtlar üzerindedir; bağımsız doğrulama değildir. 21 kaydın hepsi repoda ve `npm test` ile kontrol ediliyor. En yüksek titreşim, oran ve süre tablosu `node kayitlari-incele.js` ile yazdırılır. Yeni kayıtlarla deneme A7'de yapılacak.
 
 ## Ölçüm biçimi ve testler
 
