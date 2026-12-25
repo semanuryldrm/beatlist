@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text } from 'react-native';
 import { yerelBildirimGoster } from '../src/bildirim';
 import { BaglantiDurumu, canliBaglan } from '../src/canliBaglanti';
-import { Pressable, Text } from 'react-native';
 import { RENKLER } from '../src/renkler';
 
 export default function Duzen() {
