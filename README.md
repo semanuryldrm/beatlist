@@ -63,7 +63,7 @@ npm start
 
 Terminalde çıkan QR kodu Android'de Expo Go ile, iPhone'da kamerayla okut. Telefon ve bilgisayar aynı Wi-Fi'da olmalı. Bağlanmazsa `npx expo start --tunnel` ile dene.
 
-Uygulamanın sunucuyu bulması için `mobil/.env.example` dosyasını `mobil/.env` adıyla kopyala ve içine bilgisayarının yerel IP adresini yaz.
+Uygulamanın sunucuyu bulması için `mobil/.env.example` dosyasını `mobil/.env` adıyla kopyala ve içine bilgisayarının yerel IP adresini yazın.
 
 ### Testleri çalıştır
 
