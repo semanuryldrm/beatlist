@@ -10,8 +10,8 @@ import {
   yeterinceUzunMu,
 } from '../src/index.js';
 
-// Eşik A5'te seçilecek, testte geçici bir değer kullanıyoruz
-const TEST_AYARLARI = { ...AYARLAR, titresimEsigi: 0.05 };
+// Eşikler A5'te seçilecek, testte geçici değerler kullanıyoruz
+const TEST_AYARLARI = { ...AYARLAR, titresimEsigi: 0.05, oranEsigi: 3 };
 
 /**
  * Örnek ölçüm üretir. Gerçek telefondaki gibi küçük bir gürültü vardır ve
@@ -20,7 +20,7 @@ const TEST_AYARLARI = { ...AYARLAR, titresimEsigi: 0.05 };
  * @param {{sure: number, siddet: number}[]} bolumler sure ms, siddet g
  * @param {{x: number, y: number, z: number}} yon sallamanın yönü
  */
-function ornekVeri(bolumler, yon = { x: 1, y: 0, z: 0 }) {
+function ornekOlcumler(bolumler, yon = { x: 1, y: 0, z: 0 }) {
   const olcumler = [];
   let zaman = 0;
   let bolumSonu = 0;
@@ -41,7 +41,12 @@ function ornekVeri(bolumler, yon = { x: 1, y: 0, z: 0 }) {
       i += 1;
     }
   }
-  return titresimleriBul(olcumler);
+  return olcumler;
+}
+
+/** Aynı örneğin titreşimlerini verir */
+function ornekVeri(bolumler, yon) {
+  return titresimleriBul(ornekOlcumler(bolumler, yon));
 }
 
 /** Her ölçümün titreşimini, o ana kadarki ölçümlere bakarak hesaplar */
@@ -53,6 +58,14 @@ function titresimleriBul(olcumler) {
 }
 
 const SAKIN = { sure: 11000, siddet: 0 };
+
+/** Ölçümleri telefondaki gibi tek tek verir, her ölçümün sonucunu döndürür */
+function algilayicidanGecir(olcumler, ayarlar = TEST_AYARLARI) {
+  const algilayici = algilayiciOlustur(ayarlar);
+  return olcumler.map((olcum) => ({ zaman: olcum.zaman, ...algilayici.olcumEkle(olcum) }));
+}
+
+const sarsintiVarMi = (sonuclar) => sonuclar.some((sonuc) => sonuc.sarsinti);
 
 test('algılayıcı ölçüm kabul eder ve sonuç döndürür', () => {
   const sonuc = algilayiciOlustur().olcumEkle({ zaman: 0, x: 0, y: 0, z: 1 });
@@ -142,6 +155,109 @@ test('A3: telefonun yönü değişince uzun sarsıntı sanılmaz', () => {
 test('A3: eşik seçilmeden karar verilmez', () => {
   const sallama = ornekVeri([SAKIN, { sure: 2000, siddet: 0.3 }]);
   assert.equal(yeterinceUzunMu(sallama, { ...AYARLAR, titresimEsigi: null }), false);
+});
+
+test('A6: masada duran telefon sallanınca sarsıntı bulunur', () => {
+  const sonuclar = algilayicidanGecir(ornekOlcumler([SAKIN, { sure: 4000, siddet: 0.3 }]));
+  const ilk = sonuclar.find((sonuc) => sonuc.sarsinti);
+  assert.ok(ilk, 'sarsıntı bulunamadı');
+  // Sallama 11. saniyede başlıyor, süre kontrolü yüzünden en erken 1 saniye sonra haber verilir
+  const gecikme = ilk.zaman - SAKIN.sure;
+  assert.ok(gecikme >= 1000 && gecikme < 1500, `gecikme: ${gecikme} ms`);
+});
+
+test('A6: sakin telefonda ve kısa darbede sarsıntı bulunmaz', () => {
+  const sakin = { sure: 5000, siddet: 0 };
+  assert.equal(sarsintiVarMi(algilayicidanGecir(ornekOlcumler([SAKIN, sakin]))), false);
+  const darbe = ornekOlcumler([SAKIN, { sure: 200, siddet: 0.8 }, sakin]);
+  assert.equal(sarsintiVarMi(algilayicidanGecir(darbe)), false);
+});
+
+test('A6: baştan beri hareket eden telefon elenir', () => {
+  // Elde ya da cepte taşınırken hareket bir anda güçlense de öncesinde sabitlik yok
+  const tasima = [{ sure: 12000, siddet: 0.06 }, { sure: 4000, siddet: 0.6 }];
+  const sonuclar = algilayicidanGecir(ornekOlcumler(tasima));
+  assert.ok(sonuclar.some((s) => s.oran >= TEST_AYARLARI.oranEsigi), 'oran eşiği aşılmalıydı');
+  assert.equal(sarsintiVarMi(sonuclar), false);
+});
+
+test('A6: vurmanın hemen ardından gelen sarsıntı kaçmaz', () => {
+  const darbe = { sure: 200, siddet: 0.8 };
+  const veri = [SAKIN, darbe, { sure: 1000, siddet: 0 }, { sure: 4000, siddet: 0.4 }];
+  assert.equal(sarsintiVarMi(algilayicidanGecir(ornekOlcumler(veri))), true);
+});
+
+test('A6: eşikler seçilmeden sarsıntı bulunmaz', () => {
+  const sallama = ornekOlcumler([SAKIN, { sure: 4000, siddet: 0.3 }]);
+  for (const eksik of [{ oranEsigi: null }, { titresimEsigi: null }]) {
+    const sonuclar = algilayicidanGecir(sallama, { ...TEST_AYARLARI, ...eksik });
+    assert.equal(sarsintiVarMi(sonuclar), false);
+  }
+});
+
+test('A6: telefonun saati geri alınırsa algılama baştan başlar', () => {
+  const algilayici = algilayiciOlustur(TEST_AYARLARI);
+  const ilkVeri = ornekOlcumler([SAKIN]).map((o) => ({ ...o, zaman: o.zaman + 3600000 }));
+  for (const olcum of ilkVeri) algilayici.olcumEkle(olcum);
+
+  const sonuclar = ornekOlcumler([SAKIN, { sure: 4000, siddet: 0.3 }]).map((olcum) =>
+    algilayici.olcumEkle(olcum),
+  );
+  assert.equal(sonuclar[0].oran, null);
+  assert.equal(sarsintiVarMi(sonuclar), true);
+});
+
+test('A6: bitmiş sarsıntı eşik altındaki yeni hareketle tekrar algılanmaz', () => {
+  const algilayici = algilayiciOlustur(TEST_AYARLARI);
+  let ilkSarsinti = false;
+  let sonOranEsigiAsildi = false;
+  let yenidenSarsinti = false;
+  for (let zaman = 0; zaman < 25000; zaman += 20) {
+    const siddet = zaman >= 11000 && zaman < 13000 ? 0.07 :
+      zaman >= 21000 && zaman < 23000 ? 0.04 : 0;
+    const x = siddet * Math.sin(2 * Math.PI * 3 * zaman / 1000);
+    const sonuc = algilayici.olcumEkle({ zaman, x, y: 0, z: 1 });
+    if (zaman < 21000) ilkSarsinti ||= sonuc.sarsinti;
+    else {
+      assert.ok(sonuc.titresim <= TEST_AYARLARI.titresimEsigi);
+      sonOranEsigiAsildi ||= sonuc.oran >= TEST_AYARLARI.oranEsigi;
+      yenidenSarsinti ||= sonuc.sarsinti;
+    }
+  }
+  assert.equal(ilkSarsinti, true);
+  assert.equal(sonOranEsigiAsildi, true);
+  assert.equal(yenidenSarsinti, false);
+});
+
+test('A6: uzun ölçüm aralığından sonra eski veriler kullanılmaz', () => {
+  const algilayici = algilayiciOlustur(TEST_AYARLARI);
+  for (const zaman of [0, 20, 40]) {
+    algilayici.olcumEkle({ zaman, x: 0, y: 0, z: 1 });
+  }
+  const sonuc = algilayici.olcumEkle({ zaman: 10000, x: 0, y: 0, z: 1 });
+  assert.deepEqual(sonuc, { sabit: false, titresim: 0, oran: null, sarsinti: false });
+  const devam = ornekOlcumler([SAKIN, { sure: 4000, siddet: 0.3 }])
+    .map((o) => algilayici.olcumEkle({ ...o, zaman: o.zaman + 10020 }));
+  assert.equal(sarsintiVarMi(devam), true);
+});
+
+test('A6: geçersiz ölçüm geçmişi sıfırlar ve NaN üretmez', () => {
+  const algilayici = algilayiciOlustur(TEST_AYARLARI);
+  for (const olcum of ornekOlcumler([SAKIN])) algilayici.olcumEkle(olcum);
+  const sonuc = algilayici.olcumEkle({ zaman: 11020, x: NaN, y: 0, z: 1 });
+  assert.deepEqual(sonuc, { sabit: false, titresim: 0, oran: null, sarsinti: false });
+  const sonra = algilayici.olcumEkle({ zaman: 11040, x: 0, y: 0, z: 1 });
+  assert.equal(sonra.oran, null);
+  assert.equal(sonra.sabit, false);
+});
+
+test('A6: yeniden sabit kalan telefon ikinci gerçek sarsıntıyı algılar', () => {
+  const sonuclar = algilayicidanGecir(ornekOlcumler([
+    SAKIN, { sure: 2000, siddet: 0.3 }, { sure: 6000, siddet: 0 },
+    { sure: 4000, siddet: 0.4 },
+  ]));
+  assert.ok(sonuclar.some((s) => s.zaman < 13000 && s.sarsinti));
+  assert.ok(sonuclar.some((s) => s.zaman >= 19000 && s.sarsinti));
 });
 
 // Kartını yaparken ilgili satırı gerçek teste çevir.
