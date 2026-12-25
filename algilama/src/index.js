@@ -1,5 +1,5 @@
 export { AYARLAR } from './ayarlar.js';
-export { titresimHesapla } from './yercekimi.js';
+export { titresimHesapla, yercekimiBul } from './yercekimi.js';
 export { staLtaOrani } from './staLta.js';
 export { sabitMi } from './sabitlik.js';
 export { yeterinceUzunMu } from './sure.js';
