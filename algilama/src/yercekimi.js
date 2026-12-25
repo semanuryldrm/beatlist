@@ -41,6 +41,17 @@ export function titresimHesapla(olcum, yercekimi) {
   );
 }
 
+/**
+ * İki yerçekimi yönü arasındaki açı (derece); geçersiz yön için null.
+ */
+export function aciBul(a, b) {
+  const normA = Math.hypot(a.x, a.y, a.z);
+  const normB = Math.hypot(b.x, b.y, b.z);
+  if (!Number.isFinite(normA) || !Number.isFinite(normB) || normA === 0 || normB === 0) return null;
+  const kosinus = (a.x / normA) * (b.x / normB) + (a.y / normA) * (b.y / normB) + (a.z / normA) * (b.z / normB);
+  return (Math.acos(Math.max(-1, Math.min(1, kosinus))) * 180) / Math.PI;
+}
+
 /** Sayılar sıraya dizilince ortada kalan değer */
 function ortanca(sayilar) {
   const sirali = [...sayilar].sort((a, b) => a - b);

@@ -2,7 +2,7 @@ import { AYARLAR } from './ayarlar.js';
 import { sabitMi } from './sabitlik.js';
 import { staLtaOrani } from './staLta.js';
 import { sonSarsinti, yeterinceUzunMu } from './sure.js';
-import { titresimHesapla, yercekimiBul } from './yercekimi.js';
+import { aciBul, titresimHesapla, yercekimiBul } from './yercekimi.js';
 
 /**
  * Bütün adımları birleştirir. Mobil uygulama sadece bunu kullanır.
@@ -18,10 +18,15 @@ export function algilayiciOlustur(ayarlar = AYARLAR) {
   let titresimler = []; // sabitlik, oran ve süre için son 12 saniye
   let sonSabitZaman = null; // telefonun en son sabit göründüğü an
 
+  let sabitYon = null; // telefon en son sabitken yerçekiminin yönü
+  let yonDegisti = false; // o andan sonra telefon belirgin eğildi mi
+
   function sifirla() {
     olcumler = [];
     titresimler = [];
     sonSabitZaman = null;
+    sabitYon = null;
+    yonDegisti = false;
   }
 
   return {
@@ -52,16 +57,26 @@ export function algilayiciOlustur(ayarlar = AYARLAR) {
       olcumler.push(olcum);
       eskileriAt(olcumler, zaman - ayarlar.yercekimiSuresiMs);
 
-      const titresim = titresimHesapla(olcum, yercekimiBul(olcumler, ayarlar));
+      const yercekimi = yercekimiBul(olcumler, ayarlar);
+      const titresim = titresimHesapla(olcum, yercekimi);
       titresimler.push({ zaman, titresim });
       eskileriAt(titresimler, zaman - ayarlar.saklamaSuresiMs);
 
       const sabit = sabitMi(titresimler, ayarlar);
-      if (sabit) sonSabitZaman = zaman;
+      if (sabit && aciBul(yercekimi, yercekimi) !== null) {
+        sonSabitZaman = zaman;
+        sabitYon = yercekimi;
+        yonDegisti = false;
+      } else if (sabitYon !== null) {
+        const aci = aciBul(yercekimi, sabitYon);
+        if (aci === null || aci - ayarlar.enFazlaAci > 1e-9) yonDegisti = true;
+      }
 
       const oran = staLtaOrani(titresimler, ayarlar);
 
       const sarsinti =
+        sabitYon !== null &&
+        !yonDegisti &&
         oranYeterliMi(oran, ayarlar) &&
         yeterinceUzunMu(titresimler, ayarlar) &&
         oncesindeSabitMiydi(titresimler, sonSabitZaman, ayarlar);
@@ -71,7 +86,7 @@ export function algilayiciOlustur(ayarlar = AYARLAR) {
   };
 }
 
-/** Oran eşiği aşıldı mı? Eşik henüz seçilmediyse (A5) hiçbir zaman aşılmaz. */
+/** Oran eşiği aşıldı mı? Eşik null ise hiçbir zaman aşılmaz. */
 function oranYeterliMi(oran, ayarlar) {
   return oran !== null && ayarlar.oranEsigi !== null && oran >= ayarlar.oranEsigi;
 }
@@ -91,7 +106,17 @@ function oncesindeSabitMiydi(titresimler, sonSabitZaman, ayarlar) {
 
   const sabitlikFarki = sarsinti.baslangic - sonSabitZaman;
   // Sabitlik mutlaka sarsıntı başlamadan önce gerçekleşmiş olmalı.
-  return sabitlikFarki >= 0 && sabitlikFarki <= ayarlar.sabitlikPayiMs;
+  if (sabitlikFarki >= 0 && sabitlikFarki <= ayarlar.sabitlikPayiMs) return true;
+
+  // Kuvvetli eşik aşılmadan önce sabitlik hafif titreşimle bozulmuş olabilir.
+  // Yalnızca aynı, kesintisiz (300 ms toleranslı) titreşim dizisinin başına bak.
+  // Kuvvetli eşik ve 1,5 saniye şartı aynen korunuyor.
+  const hafif = sonSarsinti(titresimler, { ...ayarlar, titresimEsigi: ayarlar.sabitlikEsigi });
+  if (hafif === null || hafif.baslangic > sarsinti.baslangic || hafif.bitis < sarsinti.bitis) return false;
+  const onculSure = sarsinti.baslangic - hafif.baslangic;
+  const onculSabitlikFarki = hafif.baslangic - sonSabitZaman;
+  return onculSure <= ayarlar.enFazlaHafifTitresimMs &&
+    onculSabitlikFarki >= 0 && onculSabitlikFarki <= ayarlar.sabitlikPayiMs;
 }
 
 /** Listenin başındaki, verilen andan eski kayıtları siler */

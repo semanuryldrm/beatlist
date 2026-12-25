@@ -8,7 +8,7 @@ import { AYARLAR } from './ayarlar.js';
  * @returns {{baslangic: number, bitis: number}|null} eşik hiç aşılmadıysa null
  */
 export function sonSarsinti(titresimler, ayarlar = AYARLAR) {
-  // Eşik henüz seçilmediyse (A5) karar verilemez
+  // Eşik null ise karar verilemez
   if (ayarlar.titresimEsigi === null) return null;
 
   // En son sarsıntının eşiği ilk ve son aştığı anlar
@@ -30,7 +30,7 @@ export function sonSarsinti(titresimler, ayarlar = AYARLAR) {
 }
 
 /**
- * Titreşim en az 1 saniye sürdü mü?
+ * Titreşim en az ayarlardaki süre kadar (ilk değer 1,5 saniye) sürdü mü?
  * Düşme ve masaya vurma gibi kısa darbeler burada elenir.
  *
  * Dikkat: süreyi STA/LTA oranından değil titreşimin kendisinden ölç.

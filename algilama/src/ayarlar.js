@@ -1,5 +1,5 @@
 // Algılamanın bütün ayarları bu dosyada durur.
-// Eşikler tahminle değil, kayitlar/ klasöründeki verilere bakılarak seçilir.
+// Eşiklerin doğrulaması kayitlar/ klasöründeki gerçek verilerle yapılır.
 
 export const AYARLAR = {
   // Saniyede 50 ölçüm (50 Hz), yani 20 milisaniyede bir
@@ -20,25 +20,31 @@ export const AYARLAR = {
   enKucukLta: 0.001,
 
   // Titreşim en az bu kadar sürmeli
-  enAzSureMs: 1000,
+  enAzSureMs: 1500,
 
   // Bundan kısa sakin aralar aynı sarsıntının devamı sayılır
   enFazlaBoslukMs: 300,
 
-  // YAPILACAK (A5): ilk değerleri kayıtlara göre seç
+  // A5: altı kayda göre önerilen ilk değerler (bağımsız doğrulama bekleniyor)
   // YAPILACAK (A7): son değerleri deprem tablasında ayarla
-  oranEsigi: null,
-  titresimEsigi: null,
+  oranEsigi: 3,
+  titresimEsigi: 0.05,
 
   // Titreşim 3 saniye boyunca 0.02 g'nin altında kalırsa telefon "sabit" sayılır.
   // Bunlar başlangıç değerleri, kayıtlara bakınca değişebilir.
   sabitlikSuresiMs: 3000,
   sabitlikEsigi: 0.02,
 
-  // Telefon, sarsıntı başlamadan en fazla bu kadar önce sabit olmalı.
-  // Sarsıntı yavaş büyürse titresimEsigi aşılmadan önce sabitlik bozulur, bu pay onun içindir.
-  // Başlangıç değeri, kayıtlara bakınca değişebilir.
+  // Son sabit yönüne göre bundan fazla eğilme (derece), yeniden sabit kalana
+  // kadar alarmı engeller; telefonu ele alma/düşürme gibi hareketleri elemek için.
+  enFazlaAci: 20,
+
+  // Telefon, sarsıntı veya kesintisiz hafif titreşim başlamadan önce sabit olmalı.
   sabitlikPayiMs: 2000,
+
+  // Hafif titreşim kesintisiz güçleniyorsa en fazla 6 saniyelik öncül kabul edilir.
+  // Bu ek süre geçici; farklı gerçek kayıtlarla doğrulanmalı.
+  enFazlaHafifTitresimMs: 6000,
 
   // Algılayıcı bundan eski titreşimleri unutur. LTA'nın dolması için 10 saniyeden uzun olmalı.
   saklamaSuresiMs: 12000,
