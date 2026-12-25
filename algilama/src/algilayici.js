@@ -40,11 +40,11 @@ export function algilayiciOlustur(ayarlar = AYARLAR) {
       }
       const { zaman } = olcum;
 
-      // Saat geri alınırsa, aynı zaman tekrarlanırsa veya sensör akışı kesilirse
-      // eski verilerle kesintisiz bir pencere dolmuş gibi karar verme.
+      // Saat geri alınırsa veya sensör akışı kesilirse eski verilerle karar verme.
+      // Aynı milisaniyede gelen ölçümler normaldir; geçmişi koru.
       const oncekiZaman = olcumler[olcumler.length - 1]?.zaman;
       if (oncekiZaman !== undefined && (
-        zaman <= oncekiZaman || zaman - oncekiZaman > ayarlar.enFazlaOlcumBoslukMs
+        zaman < oncekiZaman || zaman - oncekiZaman > ayarlar.enFazlaOlcumBoslukMs
       )) {
         sifirla();
       }
