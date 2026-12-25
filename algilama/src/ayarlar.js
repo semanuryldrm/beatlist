@@ -5,6 +5,10 @@ export const AYARLAR = {
   // Saniyede 50 ölçüm (50 Hz), yani 20 milisaniyede bir
   olcumAraligiMs: 20,
 
+  // Ölçüm akışı bu kadar kesilirse geçmiş sıfırlanır (başlangıç toleransı).
+  // Sarsıntı içindeki sakin aralıklardan farklı olarak sensör verisinin yokluğunu ölçer.
+  enFazlaOlcumBoslukMs: 300,
+
   // Yerçekimi son 1 saniyedeki ölçümlerin ortanca değerinden bulunur
   yercekimiSuresiMs: 1000,
 
@@ -30,4 +34,12 @@ export const AYARLAR = {
   // Bunlar başlangıç değerleri, kayıtlara bakınca değişebilir.
   sabitlikSuresiMs: 3000,
   sabitlikEsigi: 0.02,
+
+  // Telefon, sarsıntı başlamadan en fazla bu kadar önce sabit olmalı.
+  // Sarsıntı yavaş büyürse titresimEsigi aşılmadan önce sabitlik bozulur, bu pay onun içindir.
+  // Başlangıç değeri, kayıtlara bakınca değişebilir.
+  sabitlikPayiMs: 2000,
+
+  // Algılayıcı bundan eski titreşimleri unutur. LTA'nın dolması için 10 saniyeden uzun olmalı.
+  saklamaSuresiMs: 12000,
 };

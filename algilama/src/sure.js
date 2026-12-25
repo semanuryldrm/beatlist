@@ -1,19 +1,15 @@
 import { AYARLAR } from './ayarlar.js';
 
 /**
- * Titreşim en az 1 saniye sürdü mü?
- * Düşme ve masaya vurma gibi kısa darbeler burada elenir.
- *
- * Dikkat: süreyi STA/LTA oranından değil titreşimin kendisinden ölç.
- * Kısa bir darbe bile oranı yaklaşık 1 saniye yüksek tutar.
+ * En son sarsıntının başladığı ve bittiği anı bulur.
  *
  * @param {{zaman: number, titresim: number}[]} titresimler eskiden yeniye sıralı
  * @param {typeof AYARLAR} [ayarlar]
- * @returns {boolean} yeterince uzun sürdüyse true
+ * @returns {{baslangic: number, bitis: number}|null} eşik hiç aşılmadıysa null
  */
-export function yeterinceUzunMu(titresimler, ayarlar = AYARLAR) {
+export function sonSarsinti(titresimler, ayarlar = AYARLAR) {
   // Eşik henüz seçilmediyse (A5) karar verilemez
-  if (ayarlar.titresimEsigi === null) return false;
+  if (ayarlar.titresimEsigi === null) return null;
 
   // En son sarsıntının eşiği ilk ve son aştığı anlar
   let ilkAsma = null;
@@ -30,5 +26,21 @@ export function yeterinceUzunMu(titresimler, ayarlar = AYARLAR) {
     sonAsma = zaman;
   }
 
-  return sonAsma !== null && sonAsma - ilkAsma >= ayarlar.enAzSureMs;
+  return sonAsma === null ? null : { baslangic: ilkAsma, bitis: sonAsma };
+}
+
+/**
+ * Titreşim en az 1 saniye sürdü mü?
+ * Düşme ve masaya vurma gibi kısa darbeler burada elenir.
+ *
+ * Dikkat: süreyi STA/LTA oranından değil titreşimin kendisinden ölç.
+ * Kısa bir darbe bile oranı yaklaşık 1 saniye yüksek tutar.
+ *
+ * @param {{zaman: number, titresim: number}[]} titresimler eskiden yeniye sıralı
+ * @param {typeof AYARLAR} [ayarlar]
+ * @returns {boolean} yeterince uzun sürdüyse true
+ */
+export function yeterinceUzunMu(titresimler, ayarlar = AYARLAR) {
+  const sarsinti = sonSarsinti(titresimler, ayarlar);
+  return sarsinti !== null && sarsinti.bitis - sarsinti.baslangic >= ayarlar.enAzSureMs;
 }
