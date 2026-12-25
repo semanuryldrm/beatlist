@@ -1,9 +1,13 @@
 // Algılamanın bütün ayarları bu dosyada durur.
-// Eşikler tahminle değil, kayitlar/ klasöründeki verilere bakılarak seçilir.
+// Eşiklerin doğrulaması kayitlar/ klasöründeki gerçek verilerle yapılır.
 
 export const AYARLAR = {
   // Saniyede 50 ölçüm (50 Hz), yani 20 milisaniyede bir
   olcumAraligiMs: 20,
+
+  // Ölçüm akışı bu kadar kesilirse geçmiş sıfırlanır (başlangıç toleransı).
+  // Sarsıntı içindeki sakin aralıklardan farklı olarak sensör verisinin yokluğunu ölçer.
+  enFazlaOlcumBoslukMs: 300,
 
   // Yerçekimi son 1 saniyedeki ölçümlerin ortanca değerinden bulunur
   yercekimiSuresiMs: 1000,
@@ -16,18 +20,38 @@ export const AYARLAR = {
   enKucukLta: 0.001,
 
   // Titreşim en az bu kadar sürmeli
-  enAzSureMs: 1000,
+  enAzSureMs: 1500,
 
   // Bundan kısa sakin aralar aynı sarsıntının devamı sayılır
   enFazlaBoslukMs: 300,
 
-  // YAPILACAK (A5): ilk değerleri kayıtlara göre seç
+  // A5: 21 kayda göre önerilen ilk değerler; K1/K2'nin kalibrasyon deneyi.
+  // Bu dalda bulunan 6 CSV ile doğrulandı; diğer 15 kayıt ve A7 bekleniyor.
   // YAPILACAK (A7): son değerleri deprem tablasında ayarla
-  oranEsigi: null,
-  titresimEsigi: null,
+  oranEsigi: 3,
+  titresimEsigi: 0.08,
 
-  // Titreşim 3 saniye boyunca 0.02 g'nin altında kalırsa telefon "sabit" sayılır.
+  // Yerçekimi çıkarıldıktan sonraki 2 g üzeri titreşim, olası sert darbedir.
+  // Son darbeSuresiMs içinde böyle bir ölçüm varsa alarm verilmez.
+  darbeEsigi: 2,
+  darbeSuresiMs: 3000,
+
+  // Titreşim 3 saniye boyunca 0.07 g'nin altında kalırsa telefon "sabit" sayılır.
   // Bunlar başlangıç değerleri, kayıtlara bakınca değişebilir.
   sabitlikSuresiMs: 3000,
-  sabitlikEsigi: 0.02,
+  sabitlikEsigi: 0.07,
+
+  // Son sabit yönüne göre bundan fazla eğilme (derece), yeniden sabit kalana
+  // kadar alarmı engeller; telefonu ele alma/düşürme gibi hareketleri elemek için.
+  enFazlaAci: 20,
+
+  // Telefon, sarsıntı veya kesintisiz hafif titreşim başlamadan önce sabit olmalı.
+  sabitlikPayiMs: 2000,
+
+  // Hafif titreşim kesintisiz güçleniyorsa en fazla 6 saniyelik öncül kabul edilir.
+  // Bu ek süre geçici; farklı gerçek kayıtlarla doğrulanmalı.
+  enFazlaHafifTitresimMs: 6000,
+
+  // Algılayıcı bundan eski titreşimleri unutur. LTA'nın dolması için 10 saniyeden uzun olmalı.
+  saklamaSuresiMs: 12000,
 };
