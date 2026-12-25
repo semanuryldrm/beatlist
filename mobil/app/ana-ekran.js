@@ -84,7 +84,7 @@ export default function AnaEkran() {
 
   return (
     <Ekran baslik="Ana ekran" aciklama={`Bina kodu: ${binaKodu ?? 'henüz katılmadın'}`}>
-      <ScrollView contentContainerStyle={stil.icerik} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={stil.icerik} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <Text style={stil.bilgi}>{baglanti}</Text>
 
         <View style={[stil.rozet, { backgroundColor: sabit ? '#2E7D32' : '#E65100' }]}>

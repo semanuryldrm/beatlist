@@ -36,7 +36,7 @@ export default function Duzen() {
     headerBackVisible: false,
     headerLeft: () => (
       <Pressable
-        onPress={() => router.navigate('/')}
+        onPress={() => router.dismissTo('/')}
         style={{
           backgroundColor: RENKLER.ana,
           paddingVertical: 8,
