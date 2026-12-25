@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { aciBul } from '../src/yercekimi.js';
 import {
   algilayiciOlustur,
   AYARLAR,
@@ -10,7 +11,7 @@ import {
   yeterinceUzunMu,
 } from '../src/index.js';
 
-// Eşikler A5'te seçilecek, testte geçici değerler kullanıyoruz
+// İlk eşiklere göre çalışır; gerektiğinde test özel ayar kullanır.
 const TEST_AYARLARI = { ...AYARLAR, titresimEsigi: 0.05, oranEsigi: 3 };
 
 /**
@@ -161,9 +162,9 @@ test('A6: masada duran telefon sallanınca sarsıntı bulunur', () => {
   const sonuclar = algilayicidanGecir(ornekOlcumler([SAKIN, { sure: 4000, siddet: 0.3 }]));
   const ilk = sonuclar.find((sonuc) => sonuc.sarsinti);
   assert.ok(ilk, 'sarsıntı bulunamadı');
-  // Sallama 11. saniyede başlıyor, süre kontrolü yüzünden en erken 1 saniye sonra haber verilir
+  // Sallama 11. saniyede başlıyor, süre kontrolü yüzünden en erken ayarlardaki süre sonra haber verilir
   const gecikme = ilk.zaman - SAKIN.sure;
-  assert.ok(gecikme >= 1000 && gecikme < 1500, `gecikme: ${gecikme} ms`);
+  assert.ok(gecikme >= TEST_AYARLARI.enAzSureMs && gecikme < TEST_AYARLARI.enAzSureMs + 500, `gecikme: ${gecikme} ms`);
 });
 
 test('A6: aynı milisaniyedeki iki ölçüm sarsıntıyı kesmez', () => {
@@ -176,7 +177,60 @@ test('A6: aynı milisaniyedeki iki ölçüm sarsıntıyı kesmez', () => {
   const ilk = sonuclar.find((sonuc) => sonuc.sarsinti);
   assert.ok(ilk, 'sarsıntı bulunamadı');
   const gecikme = ilk.zaman - SAKIN.sure;
-  assert.ok(gecikme >= 1000 && gecikme < 1500, `gecikme: ${gecikme} ms`);
+  assert.ok(gecikme >= TEST_AYARLARI.enAzSureMs && gecikme < TEST_AYARLARI.enAzSureMs + 500, `gecikme: ${gecikme} ms`);
+});
+
+test('A6: 1,5 saniyeden kısa güçlü sallama alarm vermez', () => {
+  const veri = ornekOlcumler([SAKIN, { sure: 1200, siddet: 0.3 }, { sure: 2000, siddet: 0 }]);
+  assert.equal(sarsintiVarMi(algilayicidanGecir(veri)), false);
+});
+
+test('A6: yerçekimi yön açısı doğru hesaplanır, sıfır vektör kabul edilmez', () => {
+  const dik = { x: 0, y: 0, z: 1 };
+  assert.equal(aciBul(dik, dik), 0);
+  assert.equal(aciBul(dik, { x: 1, y: 0, z: 0 }), 90);
+  assert.equal(aciBul(dik, { x: 0, y: 0, z: 0 }), null);
+});
+
+test('A6: 20 dereceyi aşan yön değişimi alarmı engeller', () => {
+  const veri = (derece) => ornekOlcumler([SAKIN, { sure: 4000, siddet: 0.3 }])
+    .map((o) => {
+      const aci = o.zaman < SAKIN.sure ? 0 : derece * Math.PI / 180;
+      return { zaman: o.zaman, x: Math.sin(aci), y: o.x, z: Math.cos(aci) };
+    });
+  // Aynı hareket yalnızca eğim denetimi nedeniyle elenmeli.
+  assert.equal(sarsintiVarMi(algilayicidanGecir(veri(19))), true);
+  assert.equal(sarsintiVarMi(algilayicidanGecir(veri(20))), true);
+  assert.equal(sarsintiVarMi(algilayicidanGecir(veri(21))), false);
+  assert.equal(sarsintiVarMi(algilayicidanGecir(veri(21), { ...TEST_AYARLARI, enFazlaAci: 180 })), true);
+});
+
+test('A6: eğik duran telefon yeni konumunda sabitse sallama algılanır', () => {
+  const aci = Math.PI / 4;
+  const veri = ornekOlcumler([SAKIN, { sure: 4000, siddet: 0.3 }])
+    .map((o) => ({ zaman: o.zaman, x: Math.sin(aci), y: o.x, z: Math.cos(aci) }));
+  assert.equal(sarsintiVarMi(algilayicidanGecir(veri)), true);
+});
+
+test('A6: birkaç saniye hafif başlayıp güçlenen titreşim kaçırılmaz', () => {
+  const hafif = { sure: 4000, siddet: 0.04 };
+  const kuvvetli = { sure: 4000, siddet: 0.3 };
+  const sonuclar = algilayicidanGecir(ornekOlcumler([SAKIN, hafif, kuvvetli]));
+  const kuvvetliBaslangic = SAKIN.sure + hafif.sure;
+  const ilk = sonuclar.find((s) => s.sarsinti);
+  assert.ok(ilk, 'güçlenen sarsıntı bulunamadı');
+  const gecikme = ilk.zaman - kuvvetliBaslangic;
+  assert.ok(gecikme >= TEST_AYARLARI.enAzSureMs && gecikme < TEST_AYARLARI.enAzSureMs + 500,
+    `güçlenmeden sonra gecikme: ${gecikme} ms`);
+});
+
+test('A6: uzun veya kesintiye uğrayan hafif hareket sabitlik şartını aşamaz', () => {
+  const hafif = { sure: 4000, siddet: 0.04 };
+  const kuvvetli = { sure: 4000, siddet: 0.3 };
+  const kesintili = ornekOlcumler([SAKIN, hafif, { sure: 1000, siddet: 0 }, kuvvetli]);
+  const uzun = ornekOlcumler([SAKIN, { ...hafif, sure: 8000 }, kuvvetli]);
+  assert.equal(sarsintiVarMi(algilayicidanGecir(kesintili)), false);
+  assert.equal(sarsintiVarMi(algilayicidanGecir(uzun)), false);
 });
 
 test('A6: sakin telefonda ve kısa darbede sarsıntı bulunmaz', () => {
