@@ -1,12 +1,11 @@
 // Algılayıcıyı telefon olmadan dener. Çalıştırmak için: node ornek.js
 import { algilayiciOlustur, AYARLAR } from './src/index.js';
 
-// Buradaki eşikler yalnızca örnek içindir, gerçek değerler A5'te kayıtlara göre seçilir
-const ORNEK_AYARLARI = { ...AYARLAR, oranEsigi: 3, titresimEsigi: 0.05 };
+// A5 için önerilen varsayılan eşikler kullanılır; gerçek kayıt doğrulaması bekleniyor.
 
 /** 11 saniye duran, sonra verilen süre kadar yatay sallanan telefonu dener */
 function dene(ad, hareketSuresiMs, siddet) {
-  const algilayici = algilayiciOlustur(ORNEK_AYARLARI);
+  const algilayici = algilayiciOlustur();
   for (let zaman = 0; zaman < 18000; zaman += AYARLAR.olcumAraligiMs) {
     const hareketli = zaman >= 11000 && zaman < 11000 + hareketSuresiMs;
     const x = hareketli ? siddet * Math.sin((2 * Math.PI * 3 * zaman) / 1000) : 0;
