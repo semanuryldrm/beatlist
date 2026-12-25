@@ -21,7 +21,7 @@ function kaydiOku(ad) {
     assert.ok(alanlar.every((alan) => alan.trim() !== ''), `${ad}:${satirNo} boş değer`);
     const [zaman, x, y, z] = alanlar.map(Number);
     assert.ok([zaman, x, y, z].every(Number.isFinite), `${ad}:${satirNo} geçersiz ölçüm`);
-    assert.ok(oncekiZaman === null || zaman > oncekiZaman, `${ad}:${satirNo} zaman artmıyor`);
+    assert.ok(oncekiZaman === null || zaman >= oncekiZaman, `${ad}:${satirNo} zaman geriye gidiyor`);
     oncekiZaman = zaman;
     return { zaman, x, y, z };
   });

@@ -166,6 +166,19 @@ test('A6: masada duran telefon sallanınca sarsıntı bulunur', () => {
   assert.ok(gecikme >= 1000 && gecikme < 1500, `gecikme: ${gecikme} ms`);
 });
 
+test('A6: aynı milisaniyedeki iki ölçüm sarsıntıyı kesmez', () => {
+  const olcumler = ornekOlcumler([SAKIN, { sure: 4000, siddet: 0.3 }]);
+  // İlk alarmdan önce, sallamanın ortasında ikinci bir ölçüm aynı zamanda gelsin.
+  const i = olcumler.findIndex((o) => o.zaman >= SAKIN.sure + 500);
+  olcumler.splice(i + 1, 0, { ...olcumler[i] });
+  const sonuclar = algilayicidanGecir(olcumler);
+  assert.notEqual(sonuclar[i + 1].oran, null, 'ölçüm geçmişi sıfırlanmamalı');
+  const ilk = sonuclar.find((sonuc) => sonuc.sarsinti);
+  assert.ok(ilk, 'sarsıntı bulunamadı');
+  const gecikme = ilk.zaman - SAKIN.sure;
+  assert.ok(gecikme >= 1000 && gecikme < 1500, `gecikme: ${gecikme} ms`);
+});
+
 test('A6: sakin telefonda ve kısa darbede sarsıntı bulunmaz', () => {
   const sakin = { sure: 5000, siddet: 0 };
   assert.equal(sarsintiVarMi(algilayicidanGecir(ornekOlcumler([SAKIN, sakin]))), false);
