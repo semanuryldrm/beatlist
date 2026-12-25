@@ -25,15 +25,21 @@ export const AYARLAR = {
   // Bundan kısa sakin aralar aynı sarsıntının devamı sayılır
   enFazlaBoslukMs: 300,
 
-  // A5: altı kayda göre önerilen ilk değerler (bağımsız doğrulama bekleniyor)
+  // A5: 21 kayda göre önerilen ilk değerler; K1/K2'nin kalibrasyon deneyi.
+  // Bu dalda bulunan 6 CSV ile doğrulandı; diğer 15 kayıt ve A7 bekleniyor.
   // YAPILACAK (A7): son değerleri deprem tablasında ayarla
   oranEsigi: 3,
-  titresimEsigi: 0.05,
+  titresimEsigi: 0.08,
 
-  // Titreşim 3 saniye boyunca 0.02 g'nin altında kalırsa telefon "sabit" sayılır.
+  // Yerçekimi çıkarıldıktan sonraki 2 g üzeri titreşim, olası sert darbedir.
+  // Son darbeSuresiMs içinde böyle bir ölçüm varsa alarm verilmez.
+  darbeEsigi: 2,
+  darbeSuresiMs: 3000,
+
+  // Titreşim 3 saniye boyunca 0.07 g'nin altında kalırsa telefon "sabit" sayılır.
   // Bunlar başlangıç değerleri, kayıtlara bakınca değişebilir.
   sabitlikSuresiMs: 3000,
-  sabitlikEsigi: 0.02,
+  sabitlikEsigi: 0.07,
 
   // Son sabit yönüne göre bundan fazla eğilme (derece), yeniden sabit kalana
   // kadar alarmı engeller; telefonu ele alma/düşürme gibi hareketleri elemek için.

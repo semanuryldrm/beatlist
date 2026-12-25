@@ -77,6 +77,7 @@ export function algilayiciOlustur(ayarlar = AYARLAR) {
       const sarsinti =
         sabitYon !== null &&
         !yonDegisti &&
+        !darbeVarMi(titresimler, ayarlar) &&
         oranYeterliMi(oran, ayarlar) &&
         yeterinceUzunMu(titresimler, ayarlar) &&
         oncesindeSabitMiydi(titresimler, sonSabitZaman, ayarlar);
@@ -84,6 +85,13 @@ export function algilayiciOlustur(ayarlar = AYARLAR) {
       return { sabit, titresim, oran, sarsinti };
     },
   };
+}
+
+/** Son birkaç saniyede vurma veya düşme kadar sert bir darbe oldu mu? */
+function darbeVarMi(titresimler, ayarlar) {
+  const sonZaman = titresimler[titresimler.length - 1].zaman;
+  return titresimler.some(({ zaman, titresim }) =>
+    zaman >= sonZaman - ayarlar.darbeSuresiMs && titresim > ayarlar.darbeEsigi);
 }
 
 /** Oran eşiği aşıldı mı? Eşik null ise hiçbir zaman aşılmaz. */
