@@ -49,6 +49,8 @@ Telefon alarmı başlatınca sunucuya "alarm başladı" cevabı yollar. Gecikme,
 
 Süre hem ilk hem ikinci haberden itibaren hesaplanır. Cevabın sunucuya dönüş süresi de ölçüme dahildir.
 
+Ölçüm, haber sunucuya geldiği anda başlar. Telefonun sarsıntıyı algılaması için geçen süre buna dahil değildir. Bu süre bilgisayardaki denemelerde yaklaşık 1–1,5 saniyedir, çünkü titreşimin en az 1 saniye sürmesi beklenir. Kullanıcının hissettiği toplam süre bu yüzden ölçülen gecikmeden daha uzundur.
+
 **Ölçülen değer:** Gerçek telefonlarla yapılacak testten sonra yazılacak (S9, A8).
 
 ## Yapılan testler
@@ -60,4 +62,5 @@ Sunucunun 17 otomatik testi geçmiştir. Testlerde çoklu onay, 5 saniye sınır
 - Telefonların ve sunucunun internete bağlı olması gerekir.
 - iPhone'da uyarı için uygulama ekranda açık olmalıdır.
 - Push bildiriminin ulaşma süresi Expo ve Google'a bağlıdır, garanti edilemez.
+- Sunucuya gelen isteklerde kimlik kontrolü yoktur. Sunucunun adresini ve bir telefonun numarasını bilen biri, o telefon adına haber yollayabilir. Gerçek kullanımdan önce kimlik doğrulama eklenmelidir.
 - Çoklu onay için binada uygulaması açık ve sabit duran en az iki telefon bulunmalıdır.
