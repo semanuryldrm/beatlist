@@ -36,7 +36,10 @@ export function canliBaglantiKur(sunucu, db) {
       if (mesaj?.tip === 'baglan') {
         listedenCikar(telefon, baglanti);
         telefon = telefonBul(db, mesaj.telefonId) ?? null;
+        // Kayıtlar silinip numara başka telefona verilmiş olabilir
+        if (telefon && mesaj.cihazId && mesaj.cihazId !== telefon.cihaz_id) telefon = null;
         if (telefon) listeyeEkle(telefon, baglanti);
+        else baglanti.send(JSON.stringify({ tip: 'hata', hata: 'Telefon bulunamadı' }));
       } else if (mesaj?.tip === 'alarm-basladi' && telefon) {
         cevabiKaydet(db, mesaj.alarmId, telefon, geldigiZaman);
       }

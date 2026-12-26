@@ -23,6 +23,7 @@ export function veritabaniAc(dosya) {
       tur TEXT NOT NULL CHECK (tur IN ('android', 'ios')),
       rol TEXT NOT NULL DEFAULT 'sakin' CHECK (rol IN ('sakin', 'yonetici')),
       bildirim_adresi TEXT,
+      cihaz_id TEXT,
       kayit_zamani INTEGER NOT NULL
     );
 
@@ -59,6 +60,14 @@ export function veritabaniAc(dosya) {
     );
   `);
 
+  // Bu sütun sonradan eklendi, eski veritabanı dosyasında yoksa oluşturulur
+  const sutunlar = db.prepare('PRAGMA table_info(telefonlar)').all();
+  if (!sutunlar.some((sutun) => sutun.name === 'cihaz_id')) {
+    db.exec('ALTER TABLE telefonlar ADD COLUMN cihaz_id TEXT');
+  }
+  // cihaz_id boş olabilir, doluysa her cihaz bir kez kayıtlıdır
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS telefon_cihaz ON telefonlar (cihaz_id)');
+
   return db;
 }
 
@@ -71,5 +80,5 @@ export function binaBul(db, kod) {
 /** Telefonu numarasına göre bulur, yoksa undefined döner. */
 export function telefonBul(db, telefonId) {
   if (!Number.isInteger(telefonId)) return undefined;
-  return db.prepare('SELECT id, bina_id FROM telefonlar WHERE id = ?').get(telefonId);
+  return db.prepare('SELECT id, bina_id, cihaz_id FROM telefonlar WHERE id = ?').get(telefonId);
 }

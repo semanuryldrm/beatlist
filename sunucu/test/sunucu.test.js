@@ -1,4 +1,8 @@
 import { test, before, after } from 'node:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { WebSocket } from 'ws';
@@ -287,4 +291,64 @@ test('S10, S11: alarm cevabı kaydedilir, yönetici verileri döner', async () =
   assert.equal((await al('/binalar/YANLIS/telefonlar')).kod, 404);
   assert.equal((await al('/binalar/YANLIS/alarmlar')).kod, 404);
   c.baglanti.close();
+});
+
+test('S3: aynı cihaz yeniden katılınca ikinci kez kaydolmaz', async () => {
+  const [a, b] = [await binaAc('A'), await binaAc('B')];
+  const kayit = { binaKodu: a.kod, tur: 'android', cihazId: 'cihaz-1' };
+  const ilk = await yolla('/telefonlar', kayit);
+  const ikinci = await yolla('/telefonlar', { ...kayit, bildirimAdresi: 'ExponentPushToken[yeni]' });
+  assert.equal(ilk.kod, 201);
+  assert.equal(ikinci.kod, 200);
+  assert.deepEqual(ikinci.veri, ilk.veri);
+  assert.equal((await al(`/binalar/${a.kod}/telefonlar`)).veri.length, 1);
+  assert.equal(db.prepare('SELECT bildirim_adresi FROM telefonlar WHERE id = ?').get(ilk.veri.id).bildirim_adresi, 'ExponentPushToken[yeni]');
+
+  // Başka binaya geçince eski binanın listesinden çıkar
+  const tasinan = await yolla('/telefonlar', { ...kayit, binaKodu: b.kod });
+  assert.deepEqual(tasinan.veri, { id: ilk.veri.id, binaId: b.id, binaAdi: 'B' });
+  assert.equal((await al(`/binalar/${a.kod}/telefonlar`)).veri.length, 0);
+
+  assert.equal((await yolla('/telefonlar', { ...kayit, cihazId: ' ' })).kod, 400);
+});
+
+test('S3: eski veritabanı dosyasına cihaz_id sütunu eklenir', () => {
+  const klasor = mkdtempSync(join(tmpdir(), 'beatlist-'));
+  const dosya = join(klasor, 'eski.sqlite');
+  const eski = new DatabaseSync(dosya);
+  eski.exec(`CREATE TABLE telefonlar (id INTEGER PRIMARY KEY AUTOINCREMENT, bina_id INTEGER NOT NULL, tur TEXT NOT NULL,
+    rol TEXT NOT NULL DEFAULT 'sakin', bildirim_adresi TEXT, kayit_zamani INTEGER NOT NULL)`);
+  eski.exec("INSERT INTO telefonlar (bina_id, tur, kayit_zamani) VALUES (1, 'ios', 1), (1, 'ios', 1)");
+  eski.close();
+
+  const yeni = veritabaniAc(dosya);
+  assert.deepEqual({ ...yeni.prepare('SELECT COUNT(*) AS adet, COUNT(cihaz_id) AS dolu FROM telefonlar').get() }, { adet: 2, dolu: 0 });
+  yeni.close();
+  rmSync(klasor, { recursive: true });
+});
+
+test('S6: tanınmayan telefona hata yollanır', async () => {
+  const bina = await binaAc();
+  const telefon = (await yolla('/telefonlar', { binaKodu: bina.kod, tur: 'ios', cihazId: 'cihaz-2' })).veri;
+  const baglanti = new WebSocket(`ws://${adres}/canli`);
+  const hatalar = [];
+  baglanti.on('message', (veri) => {
+    const mesaj = JSON.parse(veri);
+    if (mesaj.tip === 'hata') hatalar.push(mesaj.hata);
+  });
+  await new Promise((acildi) => baglanti.once('open', acildi));
+  const baglan = (mesaj) => baglanti.send(JSON.stringify({ tip: 'baglan', ...mesaj }));
+
+  baglan({ telefonId: 999999 });
+  await bekle(() => hatalar.length === 1);
+  assert.equal(hatalar[0], 'Telefon bulunamadı');
+
+  // Numara var ama başka cihaza ait
+  baglan({ telefonId: telefon.id, cihazId: 'baska-cihaz' });
+  await bekle(() => hatalar.length === 2);
+
+  baglan({ telefonId: telefon.id, cihazId: 'cihaz-2' });
+  await bekle(async () => (await al(`/binalar/${bina.kod}/telefonlar`)).veri[0].bagli);
+  assert.equal(hatalar.length, 2);
+  baglanti.close();
 });
