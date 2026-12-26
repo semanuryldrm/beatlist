@@ -24,6 +24,6 @@ npm test
 | `src/servisler/pushBildirimi.js` | Android push bildirimi | S7 |
 | `src/servisler/gecikme.js` | Gecikme hesabı | S10 |
 
-Adreslerin ve mesajların biçimi [`dokumanlar/api.md`](../dokumanlar/api.md) dosyasındadır. Henüz yazılmamış adresler `501` cevabı verir.
+Adreslerin ve mesajların biçimi [`dokumanlar/api.md`](../dokumanlar/api.md) dosyasındadır.
 
 SQLite Node.js'in içinde hazır gelir, ayrıca kurulmaz. Sunucu açılırken çıkan "SQLite is an experimental feature" uyarısı hata değildir.

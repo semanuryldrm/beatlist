@@ -22,7 +22,7 @@ Mobil ve sunucu ekibi aynı anda çalışabilsin diye adresleri ve mesajları ba
 - `tur`: `android` veya `ios`. `rol`: `sakin` veya `yonetici`.
 - `bildirimAdresi`: yalnızca Android'de doludur, iPhone'da `null` gönderilir.
 - `alarm`: bu haberle alarm başladıysa `true`.
-- `gecikmeler`: `[{ telefonId, ilkHaberden, ikinciHaberden }]`, milisaniye.
+- `gecikmeler`: `[{ telefonId, ilkHaberden, ikinciHaberden }]`, milisaniye. Cevap yollamayan telefonda ikisi de `null` olur, ekranda "cevap yok" yazılır.
 
 ## Canlı bağlantı
 
