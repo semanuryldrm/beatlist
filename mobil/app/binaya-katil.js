@@ -1,11 +1,13 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Dugme } from '../bilesenler/Dugme';
 import { Ekran } from '../bilesenler/Ekran';
 import { binaKoduSakla } from '../src/bina';
+import { telefonuTanit } from '../src/canliBaglanti';
 import { RENKLER } from '../src/renkler';
+import { istek } from '../src/sunucu';
 
 export default function BinayaKatil() {
   const router = useRouter();
@@ -21,10 +23,26 @@ export default function BinayaKatil() {
       setDurum('Lütfen bina kodunu yaz.');
       return;
     }
-    // YAPILACAK (M4): sunucu hazır olunca POST /telefonlar ile kaydol,
-    // bina yoksa "Bina bulunamadı" yaz. Şimdilik her kod kabul ediliyor.
-    await binaKoduSakla(temizKod);
-    router.replace('/ana-ekran');
+
+    setDurum('Katılınıyor...');
+    try {
+      const sonuc = await istek('/telefonlar', {
+        binaKodu: temizKod,
+        tur: Platform.OS === 'ios' ? 'ios' : 'android',
+        rol: 'sakin',
+        bildirimAdresi: null,
+      });
+
+      telefonuTanit(sonuc.id);
+      await binaKoduSakla(temizKod);
+      router.replace('/ana-ekran');
+    } catch (hata) {
+      setDurum(
+        hata.message === 'Network request failed'
+          ? 'Sunucuya ulaşılamadı. Adresi ve ağı kontrol et.'
+          : hata.message,
+      );
+    }
   }
 
   function kamerayiAc() {
@@ -73,7 +91,7 @@ export default function BinayaKatil() {
         style={stil.girdi}
         value={kod}
         onChangeText={setKod}
-        placeholder="Örnek: DENEME-1"
+        placeholder="Örnek: MS35MB"
         autoCapitalize="characters"
         autoCorrect={false}
       />
