@@ -2,13 +2,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useFocusEffect } from 'expo-router';
 import { Accelerometer } from 'expo-sensors';
-import { useCallback, useContext, useEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Dugme } from '../bilesenler/Dugme';
 import { Ekran } from '../bilesenler/Ekran';
 import { binaKoduGetir } from '../src/bina';
-import { BaglantiDurumu } from '../src/canliBaglanti';
+import { BaglantiDurumu, telefonKimligiGetir } from '../src/canliBaglanti';
 import { RENKLER } from '../src/renkler';
+import { istek } from '../src/sunucu';
 
 const ESIK_ANAHTARI = 'esikDegeri';
 // Geçici başlangıç eşiği (g). K1 ve K2 değeri verince ONERILEN_ESIK buraya yazılır.
@@ -30,6 +31,14 @@ export default function AnaEkran() {
   const [esikGirdi, setEsikGirdi] = useState('');
   const [esikHata, setEsikHata] = useState('');
   const sabit = ortalama < esik;
+
+  // Ölçüm döngüsü başlangıçta yakalanan eşiği kullanmasın diye ref tutuyoruz
+  const esikRef = useRef(BASLANGIC_ESIK);
+  const sarsintiAktif = useRef(false);
+
+  useEffect(() => {
+    esikRef.current = esik;
+  }, [esik]);
 
   useEffect(() => {
     binaKoduGetir().then(setBinaKodu);
@@ -57,8 +66,17 @@ export default function AnaEkran() {
       const zamanlayici = setInterval(() => {
         if (tampon.length === 0) return;
         const enBuyuk = Math.max(...tampon.slice(-5)); // son 100 ms
-        setOrtalama(tampon.reduce((toplam, deger) => toplam + deger, 0) / tampon.length);
+        const ort = tampon.reduce((toplam, deger) => toplam + deger, 0) / tampon.length;
+        setOrtalama(ort);
         setGrafik((onceki) => [...onceki.slice(1), enBuyuk]);
+
+        // Sabitten sarsıntıya geçişte bir kez gönder, sarsıntı sürdükçe tekrarlama
+        const sarsintiVar = ort >= esikRef.current;
+        const telefonId = telefonKimligiGetir();
+        if (sarsintiVar && !sarsintiAktif.current && telefonId !== null) {
+          istek('/sarsintilar', { telefonId, telefonZamani: Date.now() }).catch(console.warn);
+        }
+        sarsintiAktif.current = sarsintiVar;
       }, 100);
 
       return () => {
@@ -84,7 +102,11 @@ export default function AnaEkran() {
 
   return (
     <Ekran baslik="Ana ekran" aciklama={`Bina kodu: ${binaKodu ?? 'henüz katılmadın'}`}>
-      <ScrollView contentContainerStyle={stil.icerik} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+      <ScrollView
+        contentContainerStyle={stil.icerik}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
         <Text style={stil.bilgi}>{baglanti}</Text>
 
         <View style={[stil.rozet, { backgroundColor: sabit ? '#2E7D32' : '#E65100' }]}>
