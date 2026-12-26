@@ -1,31 +1,31 @@
-import { useEffect } from 'react';
+import { useAudioPlayer } from 'expo-audio';
 import { useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { StyleSheet, Text, Vibration, View } from 'react-native';
 import { Dugme } from '../bilesenler/Dugme';
 import { RENKLER } from '../src/renkler';
 
 export default function Alarm() {
   const router = useRouter();
+  const player = useAudioPlayer(require('../assets/alarm.wav'), { isLooping: true });
 
-  // Ekran açık kaldıkça her saniye titre, çıkınca dur
+  // Ekran açık kaldıkça ses çalar ve titrer, çıkınca ikisi de durur
   useEffect(() => {
+    player.play();
     Vibration.vibrate(500);
     const zamanlayici = setInterval(() => Vibration.vibrate(500), 1000);
     return () => {
       clearInterval(zamanlayici);
       Vibration.cancel();
+      player.pause();
     };
-  }, []);
-
-  function kapat() {
-    router.back();
-  }
+  }, [player]);
 
   return (
     <View style={stil.ekran}>
       <Text style={stil.baslik}>DEPREM{'\n'}UYARISI</Text>
       <Text style={stil.metin}>Çök, kapan, tutun</Text>
-      <Dugme yazi="Kapat" onPress={kapat} />
+      <Dugme yazi="Kapat" onPress={() => router.back()} />
     </View>
   );
 }
