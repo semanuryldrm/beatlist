@@ -10,4 +10,10 @@ export const AYARLAR = {
 
   // Alarmdan sonra 1 dakika yeni alarm başlatılmaz (S8)
   tekrarEngeliMs: 60_000,
+
+  // Her açılışta hazır olan bina, kodu değişirse basılı QR geçersiz olur (S12)
+  demoBinasi: { ad: 'Demo Binası', kod: 'BEAT26' },
+
+  // Render 15 dakika istek gelmezse uyutur, 10 dakikada bir istek atılır (S12)
+  uyanikTutmaMs: 10 * 60_000,
 };
