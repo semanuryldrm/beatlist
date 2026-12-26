@@ -22,7 +22,8 @@
           "cameraPermission": "Binanın QR kodunu okutmak için kamera gerekir.",
           "recordAudioAndroid": false
         }
-      ]
+      ],
+      "expo-audio"
     ]
   }
 }
