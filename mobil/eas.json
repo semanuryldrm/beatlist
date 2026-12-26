@@ -5,6 +5,9 @@
   "build": {
     "preview": {
       "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_SUNUCU_ADRESI": "https://beatlist.onrender.com"
+      },
       "android": {
         "buildType": "apk"
       }

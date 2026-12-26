@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { Dugme } from '../bilesenler/Dugme';
 import { Ekran } from '../bilesenler/Ekran';
-import { binaKoduSakla } from '../src/bina';
+import { binayaKatil } from '../src/katilim';
 import { RENKLER } from '../src/renkler';
 
 export default function BinayaKatil() {
@@ -21,10 +21,18 @@ export default function BinayaKatil() {
       setDurum('Lütfen bina kodunu yaz.');
       return;
     }
-    // YAPILACAK (M4): sunucu hazır olunca POST /telefonlar ile kaydol,
-    // bina yoksa "Bina bulunamadı" yaz. Şimdilik her kod kabul ediliyor.
-    await binaKoduSakla(temizKod);
-    router.replace('/ana-ekran');
+
+    setDurum('Katılınıyor...');
+    try {
+      await binayaKatil(temizKod);
+      router.replace('/ana-ekran');
+    } catch (hata) {
+      setDurum(
+        hata.message === 'Network request failed'
+          ? 'Sunucuya ulaşılamadı. Adresi ve ağı kontrol et.'
+          : hata.message,
+      );
+    }
   }
 
   function kamerayiAc() {
@@ -73,7 +81,7 @@ export default function BinayaKatil() {
         style={stil.girdi}
         value={kod}
         onChangeText={setKod}
-        placeholder="Örnek: DENEME-1"
+        placeholder="Örnek: MS35MB"
         autoCapitalize="characters"
         autoCorrect={false}
       />
