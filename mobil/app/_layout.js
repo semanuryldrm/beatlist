@@ -3,7 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text } from 'react-native';
 import { yerelBildirimGoster } from '../src/bildirim';
-import { BaglantiDurumu, canliBaglan } from '../src/canliBaglanti';
+import { BaglantiDurumu, canliBaglan, canliMesajGonder } from '../src/canliBaglanti';
 import { RENKLER } from '../src/renkler';
 
 export default function Duzen() {
@@ -17,6 +17,7 @@ export default function Duzen() {
       if (mesaj.tip !== 'alarm' || mesaj.alarmId === sonAlarm.current) return;
       sonAlarm.current = mesaj.alarmId;
       router.navigate('/alarm');
+      canliMesajGonder({ tip: 'alarm-basladi', alarmId: mesaj.alarmId });
       yerelBildirimGoster('DEPREM UYARISI', 'Çök, kapan, tutun').catch(console.warn);
     }, setBaglanti);
   }, [router]);
