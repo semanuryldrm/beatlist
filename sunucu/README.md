@@ -23,6 +23,10 @@ npm test
 | `src/servisler/canliBaglanti.js` | WebSocket | S6 |
 | `src/servisler/pushBildirimi.js` | Android push bildirimi | S7 |
 | `src/servisler/gecikme.js` | Gecikme hesabı | S10 |
+| `src/servisler/demoBinasi.js` | Kodu hep aynı olan demo binası | S12 |
+| `src/servisler/uyanikTut.js` | Render'da sunucunun uyumasını önler | S12 |
+
+Sunucu her açıldığında `BEAT26` kodlu **Demo Binası** hazır olur, QR'ı `GET /binalar/BEAT26` cevabındadır. Veritabanı sıfırlansa da kod ve QR değişmez.
 
 Adreslerin ve mesajların biçimi [`dokumanlar/api.md`](../dokumanlar/api.md) dosyasındadır.
 
