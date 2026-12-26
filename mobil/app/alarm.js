@@ -1,17 +1,31 @@
+import { useEffect } from 'react';
 import { useRouter } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, Vibration, View } from 'react-native';
 import { Dugme } from '../bilesenler/Dugme';
 import { RENKLER } from '../src/renkler';
 
 export default function Alarm() {
   const router = useRouter();
 
-  // YAPILACAK (M6): ses, titreşim ve "Çök, kapan, tutun" adımları
+  // Ekran açık kaldıkça her saniye titre, çıkınca dur
+  useEffect(() => {
+    Vibration.vibrate(500);
+    const zamanlayici = setInterval(() => Vibration.vibrate(500), 1000);
+    return () => {
+      clearInterval(zamanlayici);
+      Vibration.cancel();
+    };
+  }, []);
+
+  function kapat() {
+    router.back();
+  }
+
   return (
     <View style={stil.ekran}>
       <Text style={stil.baslik}>DEPREM{'\n'}UYARISI</Text>
       <Text style={stil.metin}>Çök, kapan, tutun</Text>
-      <Dugme yazi="Kapat" onPress={() => router.back()} />
+      <Dugme yazi="Kapat" onPress={kapat} />
     </View>
   );
 }
