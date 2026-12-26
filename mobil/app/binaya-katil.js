@@ -1,13 +1,11 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { Dugme } from '../bilesenler/Dugme';
 import { Ekran } from '../bilesenler/Ekran';
-import { binaKoduSakla } from '../src/bina';
-import { telefonuTanit } from '../src/canliBaglanti';
+import { binayaKatil } from '../src/katilim';
 import { RENKLER } from '../src/renkler';
-import { istek } from '../src/sunucu';
 
 export default function BinayaKatil() {
   const router = useRouter();
@@ -26,15 +24,7 @@ export default function BinayaKatil() {
 
     setDurum('Katılınıyor...');
     try {
-      const sonuc = await istek('/telefonlar', {
-        binaKodu: temizKod,
-        tur: Platform.OS === 'ios' ? 'ios' : 'android',
-        rol: 'sakin',
-        bildirimAdresi: null,
-      });
-
-      telefonuTanit(sonuc.id);
-      await binaKoduSakla(temizKod);
+      await binayaKatil(temizKod);
       router.replace('/ana-ekran');
     } catch (hata) {
       setDurum(

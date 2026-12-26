@@ -22,7 +22,8 @@ Sunucuya bağlanmak için `.env.example` dosyasını `.env` adıyla kopyala ve b
 | `src/sunucu.js` | Sunucuya istek atar | M4 |
 | `src/canliBaglanti.js` | WebSocket | M3, M7 |
 | `src/bildirim.js` | Bildirim izni ve yerel bildirim | M2, M3 |
-| `src/bina.js` | Bina kodunu telefonda saklar | M4 |
+| `src/bina.js` | Katılım bilgisini ve cihaz kimliğini telefonda saklar | M4 |
+| `src/katilim.js` | Binaya katılır, sunucu telefonu unutursa yeniden katılır | M4, M7 |
 | `src/kayit.js` | Hareket kaydını CSV dosyasına yazar | M8 |
 | `src/algilama.js` | İvmeölçeri `algilama/` koduna bağlar | M11 |
 
