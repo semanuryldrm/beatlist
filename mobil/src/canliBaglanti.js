@@ -76,3 +76,7 @@ export function canliBaglan(mesajGelince, durumDegisince) {
     aktifSoket?.close();
   };
 }
+/** Telefonun sunucudaki kimliği. Katılım yapılmadıysa null. */
+export function telefonKimligiGetir() {
+  return telefonKimligi;
+}
