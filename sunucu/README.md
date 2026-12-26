@@ -27,3 +27,34 @@ npm test
 Adreslerin ve mesajların biçimi [`dokumanlar/api.md`](../dokumanlar/api.md) dosyasındadır.
 
 SQLite Node.js'in içinde hazır gelir, ayrıca kurulmaz. Sunucu açılırken çıkan "SQLite is an experimental feature" uyarısı hata değildir.
+
+## Yayına alma
+
+Sunucu Render'da yayındadır: https://beatlist.onrender.com/saglik
+
+Render'ı seçme nedenimiz: ücretsiz planı kredi kartı istemiyor, Node.js 24 ve WebSocket destekliyor.
+
+1. [render.com](https://render.com) adresine GitHub hesabıyla gir, **New > Web Service** seç ve `beatlist` deposunu bağla.
+2. Ayarları gir:
+
+| Alan | Değer |
+|---|---|
+| Language | `Node` |
+| Branch | `main` |
+| Region | `Frankfurt (EU Central)` |
+| Root Directory | `sunucu` |
+| Build Command | `npm install` |
+| Start Command | `npm start` |
+| Instance Type | `Free` |
+| Environment Variables | `NODE_VERSION` = `24` |
+
+3. **Deploy web service** düğmesine bas, sonra `/saglik` sayfasını aç.
+
+Uygulamada sunucu adresi `https://beatlist.onrender.com` olur, canlı bağlantı `wss://beatlist.onrender.com/canli` adresini kullanır.
+
+**Dikkat**
+
+- Ücretsiz sunucu 15 dakika kullanılmazsa uyur, açılması yaklaşık bir dakika sürer. Demodan 10 dakika önce `/saglik` sayfasını aç.
+- Uyuyunca veya yeni kod yüklenince bütün kayıtlar silinir. Bina yeniden oluşturulur, telefonlar yeniden katılır. Test sonuçlarını hemen dışarı al.
+- Test ve demo sırasında `main` dalına kod birleştirme, sunucu yeniden başlayabilir.
+- Yedek plan: sunucu bilgisayarda çalışır, telefonlar aynı telefonun internet paylaşımına bağlanır.
