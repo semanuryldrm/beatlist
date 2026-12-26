@@ -11,7 +11,14 @@
       "bundleIdentifier": "com.beatlist.app"
     },
     "android": {
-      "package": "com.beatlist.app"
+      "package": "com.beatlist.app",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -24,6 +31,17 @@
         }
       ],
       "expo-audio"
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "36d6293c-56a2-409d-8279-5e606734082d"
+      }
+    },
+    "owner": "ahmetbilgiics-team"
   }
 }
