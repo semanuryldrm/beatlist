@@ -16,7 +16,7 @@ Sunucu, telefonlardan gelen sarsıntı haberlerini toplar, alarm kararını veri
 | Tablo | İçindeki bilgi |
 |---|---|
 | `binalar` | Bina adı, bina kodu |
-| `telefonlar` | Hangi bina, telefon türü, rol, bildirim adresi |
+| `telefonlar` | Hangi bina, telefon türü, rol, bildirim adresi, cihaz kimliği |
 | `sarsintilar` | Hangi telefon, telefonun ve sunucunun saati |
 | `alarmlar` | Hangi bina, ilk ve ikinci haberin zamanı, karar zamanı |
 | `alarm_cevaplari` | Alarmın hangi telefonda ne zaman başladığı |
@@ -41,7 +41,7 @@ Alarm iki yoldan gönderilir. Canlı bağlantıda uygulama sunucuya sürekli ba�
 | Uygulama açık | Canlı bağlantı ve push | Canlı bağlantı |
 | Uygulama kapalı veya arka planda | Push | Uyarı gelmez |
 
-Android'de aynı alarm iki yoldan da gelebilir. Her alarmın bir numarası vardır, uygulama aynı numarayı yalnızca bir kez çalar.
+Android'de aynı alarm iki yoldan da gelebilir. Her alarmın bir numarası vardır, uygulama aynı numara için alarm ekranını yalnızca bir kez açar.
 
 ## Gecikmenin ölçülmesi
 
@@ -55,7 +55,7 @@ Süre hem ilk hem ikinci haberden itibaren hesaplanır. Cevabın sunucuya dönü
 
 ## Yapılan testler
 
-Sunucunun 17 otomatik testi geçmiştir. Testlerde çoklu onay, 5 saniye sınırı, 1 dakika engeli, alarmın yalnızca kendi binasına gitmesi ve kopan telefonun yeniden bağlanması denenmiştir. Push bildiriminin gerçek telefona ulaşması henüz denenmemiştir.
+Sunucunun 23 otomatik testi geçmiştir. Testlerde çoklu onay, 5 saniye sınırı, 1 dakika engeli, alarmın yalnızca kendi binasına gitmesi, kopan telefonun yeniden bağlanması, aynı cihazın iki kez kaydolmaması, tanınmayan telefona hata yollanması, demo binası ve sunucunun uyanık tutulması denenmiştir. Push bildiriminin gerçek telefona ulaşması henüz denenmemiştir.
 
 ## Sınırlar
 
