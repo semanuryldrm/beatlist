@@ -352,3 +352,18 @@ test('S6: tanınmayan telefona hata yollanır', async () => {
   assert.equal(hatalar.length, 2);
   baglanti.close();
 });
+
+test('S6: açık bağlantıya düzenli "yokla" mesajı gider', async () => {
+  const ayri = createServer();
+  const ayriWss = canliBaglantiKur(ayri, db, 30);
+  await new Promise((hazir) => ayri.listen(0, hazir));
+  const baglanti = new WebSocket(`ws://localhost:${ayri.address().port}/canli`);
+  let yoklama = 0;
+  baglanti.on('message', (veri) => {
+    if (JSON.parse(veri).tip === 'yokla') yoklama += 1;
+  });
+  await bekle(() => yoklama >= 2);
+  baglanti.terminate();
+  ayriWss.close();
+  ayri.close();
+});

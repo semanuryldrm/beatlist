@@ -16,6 +16,9 @@ let cihazKimligi = null;
 // Bağlantı koptukça beklenecek süreler, sonuncusu tekrar eder
 const BEKLEMELER_MS = [1000, 2000, 4000, 5000];
 
+// Sunucu 20 saniyede bir "yokla" yollar. İkisi üst üste gelmezse bağlantı sessizce kopmuştur
+const SESSIZLIK_SINIRI_MS = 50_000;
+
 /** Telefonu sunucuya tanıtır. Bağlantı açıksa hemen "baglan" yollar, değilse açılınca yollar. */
 export function telefonuTanit(id, cihazId) {
   telefonKimligi = id;
@@ -35,18 +38,21 @@ export function canliMesajGonder(mesaj) {
 /**
  * Sunucuya canlı bağlantı açar, gelen her mesajı mesajGelince'ye verir.
  * Bağlantı koparsa 1, 2, 4 ve en fazla 5 saniye bekleyip yeniden dener.
- * Uygulama arka plandan dönünce beklemeden yeniden bağlanır.
+ * Uygulama arka plandan dönünce ya da sunucudan uzun süre ses çıkmayınca beklemeden yeniden bağlanır.
  * @param {(mesaj: object) => void} mesajGelince
  * @param {(durum: string) => void} durumDegisince
  * @returns {() => void} bağlantıyı kapatan fonksiyon
  */
 export function canliBaglan(mesajGelince, durumDegisince) {
   let zamanlayici;
+  let sessizlik;
   let deneme = 0;
   let arkaPlandaydi = false;
 
   function baglan() {
     clearTimeout(zamanlayici);
+    clearTimeout(sessizlik);
+    let yoklaniyor = false;
     durumDegisince('Bağlanıyor...');
     const eskisi = aktifSoket;
     const ws = new WebSocket(CANLI_ADRES);
@@ -70,12 +76,19 @@ export function canliBaglan(mesajGelince, durumDegisince) {
       } catch {
         return;
       }
+      // Eski sunucu "yokla" yollamaz, o zaman sessizlik kopma sayılmaz
+      if (mesaj.tip === 'yokla') yoklaniyor = true;
+      if (yoklaniyor) {
+        clearTimeout(sessizlik);
+        sessizlik = setTimeout(baglan, SESSIZLIK_SINIRI_MS);
+      }
       mesajGelince(mesaj);
     };
     ws.onerror = () => {};
     ws.onclose = () => {
       // Yerine yenisi açıldıysa eski bağlantının kapanması önemsizdir
       if (ws !== aktifSoket) return;
+      clearTimeout(sessizlik);
       durumDegisince('Sunucuya bağlı değil');
       zamanlayici = setTimeout(baglan, BEKLEMELER_MS[Math.min(deneme, BEKLEMELER_MS.length - 1)]);
       deneme += 1;
@@ -96,6 +109,7 @@ export function canliBaglan(mesajGelince, durumDegisince) {
   return () => {
     durumAboneligi.remove();
     clearTimeout(zamanlayici);
+    clearTimeout(sessizlik);
     const ws = aktifSoket;
     aktifSoket = null;
     ws?.close();
