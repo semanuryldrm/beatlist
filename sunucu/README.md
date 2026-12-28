@@ -14,7 +14,7 @@ npm test
 | `src/index.js` | Sunucuyu başlatır | S1 |
 | `src/uygulama.js` | Express uygulaması ve adresler | S1 |
 | `src/veritabani.js` | SQLite tabloları | S1 |
-| `src/ayarlar.js` | 5 sn, 2 telefon, 1 dk gibi sayılar | S5, S8 |
+| `src/ayarlar.js` | 5 sn, 2 telefon, 15 sn gibi sayılar | S5, S8 |
 | `src/rotalar/binalar.js` | Bina kaydı ve QR | S2 |
 | `src/rotalar/telefonlar.js` | Telefon kaydı | S3 |
 | `src/rotalar/sarsintilar.js` | "Sarsıntı algıladım" mesajı | S4 |

@@ -4,7 +4,7 @@ import { AYARLAR } from '../ayarlar.js';
  * Yeni bir sarsıntı haberinden sonra alarm verilecek mi, ona karar verir.
  *
  * Kural: aynı binadan 5 saniye içinde en az 2 FARKLI telefon haber vermeli.
- * Son alarmın üzerinden 1 dakika geçmediyse yeni alarm verilmez.
+ * Son alarmın üzerinden 15 saniye geçmediyse yeni alarm verilmez.
  *
  * @returns {{id: number, kararZamani: number}|null} alarm kaydı, alarm yoksa null
  */

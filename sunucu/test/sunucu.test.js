@@ -228,7 +228,7 @@ test('S7: push doğru biçimde yollanır, geçersiz adres atlanır', async () =>
   assert.deepEqual(yollanan[0].data, { alarmId: 7 });
 });
 
-test('S8: 1 dakika içinde ikinci alarm başlamaz', async () => {
+test('S8: 15 saniye içinde ikinci alarm başlamaz', async () => {
   const [bina, baska] = [await binaAc(), await binaAc()];
   const [bir, iki] = [await telefonAc(bina), await telefonAc(bina)];
   const [uc, dort] = [await telefonAc(baska), await telefonAc(baska)];
@@ -239,14 +239,14 @@ test('S8: 1 dakika içinde ikinci alarm başlamaz', async () => {
   };
   assert.ok(sallama(100_000));
   assert.equal(sallama(101_000), null);
-  assert.equal(sallama(159_999), null);
+  assert.equal(sallama(114_999), null);
 
   // Başka bina bu engelden etkilenmez
   haberYaz(uc, 101_000);
   haberYaz(dort, 101_000);
   assert.ok(alarmKarariVer(db, baska.id, 101_000));
 
-  assert.ok(sallama(160_000));
+  assert.ok(sallama(115_000));
 });
 
 test('S10: gecikme doğru hesaplanır', async () => {

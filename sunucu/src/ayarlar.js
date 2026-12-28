@@ -8,8 +8,8 @@ export const AYARLAR = {
   onaySuresiMs: 5_000,
   enAzTelefon: 2,
 
-  // Alarmdan sonra 1 dakika yeni alarm başlatılmaz (S8)
-  tekrarEngeliMs: 60_000,
+  // Alarmdan sonra 15 saniye yeni alarm başlatılmaz (S8)
+  tekrarEngeliMs: 15_000,
 
   // Her açılışta hazır olan bina, kodu değişirse basılı QR geçersiz olur (S12)
   demoBinasi: { ad: 'Demo Binası', kod: 'BEAT26' },
