@@ -1,4 +1,5 @@
 import { useKeepAwake } from 'expo-keep-awake';
+import { useRouter } from 'expo-router';
 import { Accelerometer } from 'expo-sensors';
 import * as Sharing from 'expo-sharing';
 import { useEffect, useRef, useState } from 'react';
@@ -13,6 +14,7 @@ const KISILER = ['K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8'];
 
 export default function TestModu() {
   useKeepAwake();
+  const router = useRouter();
   const [hareket, setHareket] = useState(HAREKETLER[0]);
   const [kisi, setKisi] = useState(KISILER[0]);
   const [kayitta, setKayitta] = useState(false);
@@ -71,7 +73,7 @@ export default function TestModu() {
   }
 
   return (
-    <Ekran baslik="Test modu" aciklama="Eşikleri seçmek için hareket kaydı alır.">
+    <Ekran baslik="Test modu" aciklama="Eşikleri seçmek için hareket kaydı alır." geri={() => router.dismissTo('/')}>
       <ScrollView contentContainerStyle={stil.icerik}>
         <Secim baslik="Hareket" secenekler={HAREKETLER} secili={hareket} sec={setHareket} kapali={kayitta} />
         <Secim baslik="Kaydı alan" secenekler={KISILER} secili={kisi} sec={setKisi} kapali={kayitta} />
@@ -87,7 +89,7 @@ export default function TestModu() {
             <Text style={stil.kayitYazi}>
               {kayit.ad} ({kayit.adet} ölçüm)
             </Text>
-            <Dugme yazi="Paylaş" onPress={() => paylas(kayit)} />
+            <Dugme ikincil yazi="Paylaş" onPress={() => paylas(kayit)} />
           </View>
         ))}
       </ScrollView>
@@ -123,7 +125,7 @@ const stil = StyleSheet.create({
   seciliSecim: { backgroundColor: RENKLER.ana },
   secimYazi: { fontSize: 15, color: RENKLER.yazi },
   seciliYazi: { fontWeight: '700', color: '#FFFFFF' },
-  sayac: { fontSize: 20, textAlign: 'center', color: RENKLER.yazi },
+  sayac: { fontSize: 26, fontWeight: '800', textAlign: 'center', color: RENKLER.yazi },
   hata: { fontSize: 15, color: RENKLER.alarm },
   kayit: { gap: 8, padding: 12, borderRadius: 12, backgroundColor: RENKLER.kutu },
   kayitYazi: { fontSize: 15, color: RENKLER.yazi },

@@ -9,6 +9,8 @@ npm start      # çıkan QR kodu Expo Go ile okut
 
 Sunucuya bağlanmak için `.env.example` dosyasını `.env` adıyla kopyala ve bilgisayarının IP adresini yaz.
 
+`npm test` alarm videosunun yedeğe geçişini ve ortak ayarların sırasını dener.
+
 `app/` klasöründeki her dosya bir ekrandır.
 
 | Dosya | Görevi | Kart |
@@ -24,7 +26,12 @@ Sunucuya bağlanmak için `.env.example` dosyasını `.env` adıyla kopyala ve b
 | `src/bildirim.js` | Bildirim izni ve yerel bildirim | M2, M3 |
 | `src/bina.js` | Katılım bilgisini ve cihaz kimliğini telefonda saklar | M4 |
 | `src/katilim.js` | Binaya katılır, sunucu telefonu unutursa yeniden katılır | M4, M7 |
+| `src/alarmYerleri.js` | Alarm ekranında dönen yerlerin yazıları ve resimleri | M6 |
+| `src/sahneSaati.js` | Alarm videosu durursa resimlere kaldığı yerden geçer | M6 |
+| `src/sesAyari.js` | Video açılınca iPhone'un sessiz ayarını korur | M6 |
 | `src/kayit.js` | Hareket kaydını CSV dosyasına yazar | M8 |
+| `src/binaAyari.js` | Binanın ortak eşiği ve bekleme süresi, yönetici değiştirir | M10, M11 |
+| `src/ayarDeposu.js` | Geç kalan cevabın yeni ayarı ezmesini önler | M10, M11 |
 | `src/algilama.js` | İvmeölçeri `algilama/` koduna bağlar | M11 |
 
 Paketlerin hepsi kurulu gelir. Yeni paket gerekirse `npm install` yerine `npx expo install paket-adi` kullan, SDK 58'e uyan sürümü seçer.
