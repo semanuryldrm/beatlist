@@ -19,6 +19,14 @@ export const AYARLAR = {
   // Her açılışta hazır olan bina, kodu değişirse basılı QR geçersiz olur (S12)
   demoBinasi: { ad: 'Demo Binası', kod: 'BEAT26' },
 
+  // iPhone'lara kapalıyken uyarı (Bark), yalnızca demo binasının alarmında gider.
+  // Anahtarlar gizlidir, Render ayarlarında virgülle ayrılır. Boşsa bir şey yollanmaz.
+  bark: {
+    adres: 'https://api.day.app/push',
+    anahtarlar: (process.env.BARK_ANAHTARLARI ?? '').split(',').map((a) => a.trim()).filter(Boolean),
+    sureMs: 10_000,
+  },
+
   // Render 15 dakika istek gelmezse uyutur, 10 dakikada bir istek atılır (S12)
   uyanikTutmaMs: 10 * 60_000,
 };

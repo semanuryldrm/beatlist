@@ -45,6 +45,11 @@ Adres: `ws://sunucu-adresi/canli`
 | Telefon → sunucu | `{ tip: "alarm-basladi", alarmId }` | Alarm çalmaya başlayınca | S10, M7 |
 | Telefon → sunucu | `{ tip: "guvendeyim", alarmId }` | Düğmeye basılınca (ek hedef) | M12 |
 
+## Uygulama kapalıyken
+
+- **Android:** ntfy uygulaması `GET /:kod/json` adresine bağlı kalır. Her satır bir JSON'dur: `open`, 45 saniyede bir `keepalive`, alarmda `message` (`DEPREM UYARISI`, öncelik 5). Son 60 saniyede kaçırılan alarm yeniden bağlanınca gelir.
+- **iPhone:** Sunucu demo binasının alarmını Bark'a yollar, cevabı beklemez.
+
 ## Gecikme
 
 Bütün zamanlar sunucunun saatiyle tutulur, çünkü telefonların saatleri birbirinden farklı olabilir. Gecikme, `alarm-basladi` cevabının sunucuya geldiği an ile haberin geldiği an arasındaki süredir. 3 saniyelik hedefin ilk telefondan mı ikinci telefondan mı sayılacağına takım karar verecek, o yüzden ikisini de hesaplıyoruz.
