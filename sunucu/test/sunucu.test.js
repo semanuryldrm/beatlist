@@ -13,6 +13,7 @@ import { uygulamaOlustur } from '../src/uygulama.js';
 import { canliBaglantiKur } from '../src/servisler/canliBaglanti.js';
 import { alarmKarariVer } from '../src/servisler/cokluOnay.js';
 import { gecikmeleriHesapla } from '../src/servisler/gecikme.js';
+import { ntfyYolla } from '../src/servisler/ntfyBildirimi.js';
 import { pushYolla } from '../src/servisler/pushBildirimi.js';
 
 let db, sunucu, wss, adres;
@@ -233,12 +234,32 @@ test('S7: push doğru biçimde yollanır, geçersiz adres atlanır', async () =>
       return grup.map(() => ({ status: 'ok', id: 'x' }));
     },
   };
-  await pushYolla(['ExponentPushToken[abc]', 'bozuk-adres'], { id: 7 }, sahteExpo);
+  await pushYolla(['ExponentPushToken[abc]', 'bozuk-adres'], { id: 7, kararZamani: 1000 }, sahteExpo);
   assert.equal(yollanan.length, 1);
   assert.equal(yollanan[0].to, 'ExponentPushToken[abc]');
   assert.equal(yollanan[0].priority, 'high');
-  assert.equal(yollanan[0].channelId, 'alarm');
-  assert.deepEqual(yollanan[0].data, { alarmId: 7 });
+  assert.deepEqual(yollanan[0].data, { alarmId: 7, kararZamani: 1000 });
+  // Başlık ya da metin olursa kapalı uygulamada tam ekran alarm açılmaz
+  assert.ok(!('title' in yollanan[0]) && !('body' in yollanan[0]));
+});
+
+test('iPhone: ntfy bildirimi binanın gizli konusuna gider, konu yoksa bir şey yollanmaz', async () => {
+  const yollanan = [];
+  const getir = async (adres, { body }) => {
+    yollanan.push({ adres, ...JSON.parse(body) });
+    return new Response('{}');
+  };
+  await ntfyYolla('BEAT26', { id: 7 }, { konu: undefined, getir });
+  assert.equal(yollanan.length, 0);
+
+  await ntfyYolla('BEAT26', { id: 7 }, { konu: 'gizli', uygulamaAdresi: 'exp://ornek.exp.direct/', getir });
+  assert.equal(yollanan[0].adres, 'https://ntfy.sh');
+  assert.equal(yollanan[0].topic, 'gizli-BEAT26');
+  assert.equal(yollanan[0].priority, 5);
+  assert.equal(yollanan[0].click, 'exp://ornek.exp.direct/--/alarm');
+
+  // ntfy çalışmasa da sunucu durmaz
+  await ntfyYolla('BEAT26', { id: 8 }, { konu: 'gizli', getir: async () => { throw new Error('bağlantı yok'); } });
 });
 
 test('S8: 15 saniye içinde ikinci alarm başlamaz', async () => {

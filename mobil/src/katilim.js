@@ -8,15 +8,16 @@ import { istek } from './sunucu';
 /** Telefonu binaya kaydeder, bilgileri saklar ve canlı bağlantıya tanıtır. */
 export async function binayaKatil(binaKodu, rol = 'sakin') {
   const cihazId = await cihazIdGetir();
+  const bildirimAdresi = await bildirimAdresiAl();
   const sonuc = await istek('/telefonlar', {
     binaKodu,
     tur: Platform.OS === 'ios' ? 'ios' : 'android',
     rol,
-    bildirimAdresi: await bildirimAdresiAl(),
+    bildirimAdresi,
     cihazId,
   });
 
-  const katilim = { binaKodu, binaAdi: sonuc.binaAdi, telefonId: Number(sonuc.id), rol };
+  const katilim = { binaKodu, binaAdi: sonuc.binaAdi, telefonId: Number(sonuc.id), rol, bildirimAdresi };
   await katilimSakla(katilim);
   binaSec(binaKodu);
   telefonuTanit(katilim.telefonId, cihazId);
@@ -55,6 +56,10 @@ export async function kayitliTelefonuTanit() {
   const kayitli = await katilimGetir();
   if (!kayitli) return;
   binaSec(kayitli.binaKodu);
-  if (kayitli.telefonId === null) await yenidenKatil();
-  else telefonuTanit(kayitli.telefonId, await cihazIdGetir());
+  if (kayitli.telefonId === null) return void (await yenidenKatil());
+  telefonuTanit(kayitli.telefonId, await cihazIdGetir());
+
+  // Bildirim adresi yeni alındıysa ya da değiştiyse sunucu da öğrensin
+  const adres = await bildirimAdresiAl();
+  if (adres && adres !== kayitli.bildirimAdresi) await yenidenKatil().catch(console.warn);
 }

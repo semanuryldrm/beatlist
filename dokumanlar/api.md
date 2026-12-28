@@ -48,3 +48,12 @@ Adres: `ws://sunucu-adresi/canli`
 ## Gecikme
 
 Bütün zamanlar sunucunun saatiyle tutulur, çünkü telefonların saatleri birbirinden farklı olabilir. Gecikme, `alarm-basladi` cevabının sunucuya geldiği an ile haberin geldiği an arasındaki süredir. 3 saniyelik hedefin ilk telefondan mı ikinci telefondan mı sayılacağına takım karar verecek, o yüzden ikisini de hesaplıyoruz.
+
+## Uygulama kapalıyken
+
+Alarm kararı çıkınca canlı bağlantıyla birlikte iki yoldan daha yollanır. Aynı alarm iki yoldan gelirse `kararZamani` ile ayırt edilir, ekran bir kez açılır.
+
+| Telefon | Yol | Gönderilen |
+|---|---|---|
+| Android | Expo Push, Firebase | `data: { alarmId, kararZamani }`. Başlık ve metin yok, bildirimi uygulamanın kendisi gösterir |
+| iPhone | ntfy.sh | `DEPREM UYARISI`, konu `NTFY_KONU-BİNAKODU`. Ayar boşsa yollanmaz |
