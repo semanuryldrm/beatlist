@@ -44,23 +44,24 @@ Dikkat edilecekler:
 - Algılayıcıyı her ölçümde yeniden oluşturma. Geçmişi içinde tutar, sıfırlanırsa hiçbir zaman karar veremez.
 - `sarsinti` aynı sarsıntı boyunca art arda `true` dönebilir. Örnek yalnızca false → true geçişinde haber verir; aynı olayın tekrar bildirilmesini önleyen olay takibi/bekleme süresi M11'de tamamlanmalıdır.
 - Geçersiz ölçüm, geri giden zaman veya 300 ms'den uzun ölçüm kesintisi geçmişi sıfırlar; yeni veriyle pencereler yeniden dolar. Aynı milisaniyede gelen ölçümler kabul edilir ve geçmiş sıfırlanmaz. Geçersiz ölçümde `sarsinti: false`, `sabit: false`, `oran: null`, `titresim: 0` döner.
-- A5 için güncellenen deneysel eşikler: `oranEsigi: 3`, `titresimEsigi: 0.08` g, `sabitlikEsigi: 0.07` g, `enAzSureMs: 1500`, `enFazlaAci: 20` derece, `darbeEsigi: 2` g, `darbeSuresiMs: 3000`. Oran veya titreşim eşiği null ise alarm üretilmez. Eşik tablosu ve doğrulama durumu aşağıdadır.
+- A5 için güncellenen deneysel eşikler: `oranEsigi: 3`, `titresimEsigi: 0.08` g, `sabitlikEsigi: 0.07` g, `enAzSureMs: 1500`, `enFazlaAci: 20` derece, `darbeEsigi: 2` g, `darbeSuresiMs: 3000`, `enAzSureklilik: 0.3`, `enFazlaBoslukMs: 450`. Oran veya titreşim eşiği null ise alarm üretilmez. Eşik tablosu ve doğrulama durumu aşağıdadır.
 
 Telefon olmadan denemek için `algilama` klasöründe `node ornek.js` çalıştır. Örnek, A5 için önerilen eşiklerle bir sallama ve bir vurma üretip sonucu yazar.
 
 ## Karar nasıl veriliyor?
 
-`sarsinti` ancak beş koşul birlikte sağlanırsa `true` olur:
+`sarsinti` ancak altı koşul birlikte sağlanırsa `true` olur:
 
-1. STA/LTA oranı `oranEsigi` (3) değerine ulaştı.
-2. 0,08 g üzerindeki titreşim en az 1,5 saniye sürdü ve son eşik aşımı en fazla `enFazlaBoslukMs` (300 ms) önce gerçekleşti.
-3. Telefon, sarsıntı başlamadan en fazla `sabitlikPayiMs` (2 sn) önce sabitti; sonradan kazanılan sabitlik kabul edilmez. Hafif titreşim (0,07 g üzeri) kesintisiz güçleniyorsa, en fazla 6 saniyelik öncülün başlangıcına bakılır. 300 ms boşluk toleransı, güçlü titreşimin 1,5 saniye sürmesi ve oran eşiği korunur. 6 saniye deneysel bir sınırdır; gerçek kayıtlarla doğrulanmalıdır.
+1. Süren titreşim içinde STA/LTA oranı en az bir kez `oranEsigi` (3) değerine ulaştı. Titreşim kesilince bu bilgi geçerliliğini yitirir.
+2. 0,08 g üzerindeki titreşim en az 1,5 saniye sürdü ve son eşik aşımı en fazla `enFazlaBoslukMs` (450 ms) önce gerçekleşti.
+3. Telefon, sarsıntı başlamadan en fazla `sabitlikPayiMs` (2 sn) önce sabitti; sonradan kazanılan sabitlik kabul edilmez. Hafif titreşim (0,07 g üzeri) kesintisiz güçleniyorsa, en fazla 6 saniyelik öncülün başlangıcına bakılır. 450 ms boşluk toleransı, güçlü titreşimin 1,5 saniye sürmesi ve oran eşiği korunur. 6 saniye deneysel bir sınırdır; gerçek kayıtlarla doğrulanmalıdır.
 4. Yerçekimi medyanı ile son sabit yön arasındaki fark 20 dereceyi aşmadı. Aşılırsa telefon yeniden sabit kalana kadar alarm engellenir. Geçersiz yön vektörü kabul edilmez.
 5. Son 3000 ms içinde yerçekimi çıkarılmış anlık titreşim 2 g'yi aşmadı. Tam 2 g engel değildir; 3000 ms sınırı dahildir. Süre dolunca diğer koşullar sağlanıyorsa karar yeniden verilebilir.
+6. Son 1,5 saniyedeki ortanca titreşim, aynı süredeki en yüksek titreşimin en az 0,3 katı (`enAzSureklilik`). Sallama bunu sağlar. Vurmada birkaç yüksek tepe ve aralarında sakinlik olduğu için ortanca çok küçük kalır.
 
 Böylece geçmişte tamamlanmış bir sarsıntı, daha sonra oluşan eşik altı hareketle tekrar alarm kararı üretmez.
 
-**Bilinen sınırlar:** Son 3 saniyede sert darbe varsa gerçek bir sarsıntı da geçici olarak engellenebilir; hafif art arda vuruşlar yine yanlış alarma yol açabilir. 0,08 g altındaki sarsıntılar kaçabilir. Eğim kontrolü, yönü fazla değişmeden taşınan telefonu veya kısa süreli eğilmeleri her zaman ayıramaz. Kesintili/çok uzun hafif hareketler ya da STA/LTA oranı 3’e ulaşmayan sarsıntılar kaçabilir. Sunucunun aynı binadan en az iki telefon beklemesi yanlış alarm olasılığını azaltmak içindir. Bu bir deprem benzeri sarsıntı prototipidir; gerçek erken uyarı aracı olarak doğrulanmış değildir.
+**Bilinen sınırlar:** Son 3 saniyede sert darbe varsa gerçek bir sarsıntı da geçici olarak engellenebilir; çok hafif düşürmeler yine yanlış alarma yol açabilir. Sallamanın içinde diğerlerinden çok yüksek tek bir tepe olursa karar yaklaşık 1,5 saniye gecikebilir. 0,08 g altındaki sarsıntılar kaçabilir. Eğim kontrolü, yönü fazla değişmeden taşınan telefonu veya kısa süreli eğilmeleri her zaman ayıramaz. Kesintili/çok uzun hafif hareketler ya da STA/LTA oranı 3’e hiç ulaşmayan sarsıntılar kaçabilir. Sunucunun aynı binadan en az iki telefon beklemesi yanlış alarm olasılığını azaltmak içindir. Bu bir deprem benzeri sarsıntı prototipidir; gerçek erken uyarı aracı olarak doğrulanmış değildir.
 
 ## A5 eşik seçim deneyi
 
@@ -107,6 +108,28 @@ K1 (Xiaomi 15T Pro) ve K2 (Samsung Galaxy S23 FE) tarafından toplanan 21 kaydı
 | sabit-01-K2 | 16,9 sn | 0,2 g | yok | yok |
 
 K1/K2'nin bildirdiği deneyde önceki kod 21 kaydın 15'inde, öneri 21'inde de doğru sonuç verdi. Bu sonuçlar eşik seçiminde kullanılan aynı kayıtlar üzerindedir; bağımsız doğrulama değildir. 21 kaydın hepsi repoda ve `npm test` ile kontrol ediliyor. En yüksek titreşim, oran ve süre tablosu `node kayitlari-incele.js` ile yazdırılır. Yeni kayıtlarla deneme A7'de yapılacak.
+
+## A7: 1. test turundan sonraki düzeltme
+
+1. turda (27-28 Aralık) iki hafif sallama kaçtı, iki vurma ve bir düşürme yanlış alarm verdi. Kaçan iki denemede bir telefon "Sarsıntı!", diğeri "Hareketli" gösteriyordu. Vurma denemelerinin çoğunda da tek telefon "Sarsıntı!" gösterdi, alarmı yalnızca iki telefon şartı engelledi. Bu yüzden eşiği düşürmek yerine kural değiştirildi, `titresimEsigi` 0,08 g'de kaldı.
+
+Denemelerde ivme kaydı tutulmadığı için aynı durum eldeki 21 kayıtta arandı. Her kaydın hareketi 0,15 ile 1,6 kat arasında 13 farklı büyüklüğe getirilip algılayıcıdan geçirildi:
+
+| | Önceki kural | Yeni kural |
+|---|---|---|
+| 21 kayıt, olduğu gibi | 21 doğru | 21 doğru |
+| Sallama, bulunan (5 kayıt x 13) | 44 / 65 | 49 / 65 |
+| Vurma, yanlış alarm (5 kayıt x 13) | 15 / 65 | 0 / 65 |
+| Düşürme, yanlış alarm (5 kayıt x 13) | 3 / 65 | 1 / 65 |
+| Yürüme ve sabit, yanlış alarm (6 kayıt x 13) | 0 / 78 | 0 / 78 |
+
+| Ayar | Önceki | Yeni | Neden |
+|---|---|---|---|
+| `enAzSureklilik` (yeni) | yok | 0,3 | Vurmada bu oran en çok 0,14, sallamada karar anında 0,3'ün üstünde. 0,25'te hafif vurma yine alarm veriyor, 0,3 ile 0,45 arasında 21 kaydın hepsi doğru. |
+| `enFazlaBoslukMs` | 300 ms | 450 ms | Hafif sallamada titreşim eşiğin altına daha uzun iniyor, süre baştan sayılıyordu. |
+| Oran koşulu | her an 3'ün üstünde | titreşim sürerken bir kez yeterli | Sallama sürdükçe oran kendiliğinden düşüyor, telefon yaklaşık 1 saniye sonra "Hareketli"ye dönüyordu. |
+
+Büyüklüğü değiştirilen kayıtlar gerçek deneme değildir. Yeni kuralın sonucu telefonlarla 2. turda görülecek.
 
 ## Ölçüm biçimi ve testler
 
