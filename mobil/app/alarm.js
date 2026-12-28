@@ -16,7 +16,7 @@ export default function Alarm() {
   const kenar = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [sira, setSira] = useState(0);
-  const { yer, yap, kacin } = YERLER[sira];
+  const { yer, yap, kacin, dua } = YERLER[sira];
   // Yazılar ekran genişliğine göre büyür, dar telefonda da tek satıra sığar
   const boy = (oran) => ({ fontSize: Math.min(width, 480) * oran });
   const kayma = useRef(new Animated.Value(0)).current;
@@ -75,6 +75,9 @@ export default function Alarm() {
       </View>
 
       <View style={[stil.alt, { paddingBottom: kenar.bottom + 16 }]}>
+        <Text style={[stil.dua, boy(0.044)]} {...TEK_SATIR}>
+          {dua}
+        </Text>
         <View style={stil.komutlar}>
           {['ÇÖK', 'KAPAN', 'TUTUN'].map((komut) => (
             <Text key={komut} style={[stil.komut, boy(0.088)]} maxFontSizeMultiplier={1}>
@@ -132,14 +135,25 @@ const stil = StyleSheet.create({
   yap: {
     maxWidth: '100%',
     paddingVertical: 8,
-    paddingHorizontal: 20,
+    paddingHorizontal: 14,
     borderRadius: 24,
     backgroundColor: '#0B7A3B',
   },
   yapYazi: { fontWeight: '800', color: '#FFFFFF' },
   kacin: { fontWeight: '700', color: '#FFFFFF', textShadowColor: KOYU, textShadowRadius: 6 },
   carpi: { color: '#FF5A5F' },
-  alt: { paddingHorizontal: 20, gap: 16 },
+  alt: { paddingHorizontal: 20, gap: 12 },
+  dua: {
+    alignSelf: 'center',
+    maxWidth: '100%',
+    paddingVertical: 3,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(10, 12, 22, 0.6)',
+    fontWeight: '500',
+    color: '#FFFFFF',
+  },
   komutlar: { flexDirection: 'row', justifyContent: 'space-between' },
   komut: { fontWeight: '900', color: '#FFFFFF' },
   kapat: { padding: 16, borderRadius: 16, alignItems: 'center', backgroundColor: '#FFFFFF' },
