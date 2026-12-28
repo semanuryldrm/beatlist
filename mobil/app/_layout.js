@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { yerelBildirimGoster } from '../src/bildirim';
 import { BaglantiDurumu, canliBaglan, canliMesajGonder } from '../src/canliBaglanti';
+import { esikUygula } from '../src/esik';
 import { kayitliTelefonuTanit, yenidenKatil } from '../src/katilim';
 
 export default function Duzen() {
@@ -36,6 +37,8 @@ export default function Duzen() {
         sonAlarm.current = null; // Alarm numaraları da baştan başlar, yenisi eskisi sanılmasın
         yenidenKatil().catch(katilmaEkraniniAc);
       }
+      // Yönetici eşiği değiştirince sunucu bütün telefonlara yollar
+      if (mesaj.tip === 'ayar') esikUygula(mesaj.esikG);
       if (mesaj.tip !== 'alarm' || !alarmiAc(mesaj.alarmId)) return;
       canliMesajGonder({ tip: 'alarm-basladi', alarmId: mesaj.alarmId });
       yerelBildirimGoster('DEPREM UYARISI', 'Çök, kapan, tutun').catch(console.warn);

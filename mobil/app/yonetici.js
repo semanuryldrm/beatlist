@@ -1,9 +1,11 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AyarCubugu } from '../bilesenler/AyarCubugu';
 import { Dugme } from '../bilesenler/Dugme';
 import { Ekran } from '../bilesenler/Ekran';
 import { katilimGetir } from '../src/bina';
+import { EN_BUYUK_ESIK, EN_KUCUK_ESIK, gYaz, ONERILEN_ESIK } from '../src/esik';
 import { binayaKatil } from '../src/katilim';
 import { RENKLER } from '../src/renkler';
 import { istek } from '../src/sunucu';
@@ -11,7 +13,7 @@ import { istek } from '../src/sunucu';
 const YENILEME_MS = 3000;
 
 export default function Yonetici() {
-  const [bina, setBina] = useState(null); // { ad, kod, qr }
+  const [bina, setBina] = useState(null); // { ad, kod, qr, alarmBeklemeSn, esikG }
   const [ad, setAd] = useState('');
   const [kod, setKod] = useState('');
   const [telefonlar, setTelefonlar] = useState([]);
@@ -120,6 +122,8 @@ export default function Yonetici() {
               </View>
             ))}
 
+            <BinaAyarlari key={bina.kod} bina={bina} />
+
             <Text style={stil.baslik}>Alarm geçmişi</Text>
             {alarmlar.length === 0 ? <Text style={stil.yazi}>Henüz alarm yok.</Text> : null}
             {alarmlar.map((alarm) => (
@@ -168,6 +172,45 @@ export default function Yonetici() {
         )}
       </ScrollView>
     </Ekran>
+  );
+}
+
+/** Sunucunun göndermediği ayarın çubuğu gösterilmez, ekranın kalanı çalışır. */
+function BinaAyarlari({ bina }) {
+  const bekleme = Number.isFinite(bina.alarmBeklemeSn);
+  const esik = Number.isFinite(bina.esikG);
+  if (!bekleme && !esik) return null;
+  return (
+    <>
+      <Text style={stil.baslik}>Bina ayarları</Text>
+      <Text style={stil.not}>Bu binadaki bütün telefonlar için geçerlidir.</Text>
+      {bekleme ? (
+        <AyarCubugu
+          binaKodu={bina.kod}
+          alan="alarmBeklemeSn"
+          ilkDeger={bina.alarmBeklemeSn}
+          baslik="Yeni alarm için bekleme"
+          aciklama="Alarm çaldıktan sonra bu süre dolmadan yenisi çalmaz."
+          enAz={10}
+          enCok={60}
+          adim={5}
+          yaz={(saniye) => `${saniye} sn`}
+        />
+      ) : null}
+      {esik ? (
+        <AyarCubugu
+          binaKodu={bina.kod}
+          alan="esikG"
+          ilkDeger={bina.esikG}
+          baslik="Eşik değeri"
+          aciklama={`Önerilen: ${gYaz(ONERILEN_ESIK)}. Küçüldükçe daha hafif sarsıntılar da alarm verebilir.`}
+          enAz={EN_KUCUK_ESIK}
+          enCok={EN_BUYUK_ESIK}
+          adim={0.01}
+          yaz={(g) => gYaz(g.toFixed(2))}
+        />
+      ) : null}
+    </>
   );
 }
 

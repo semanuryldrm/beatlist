@@ -1,25 +1,16 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { BackHandler, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
-import { Dugme } from '../bilesenler/Dugme';
 import { Ekran } from '../bilesenler/Ekran';
-import { AYARLAR } from '../../algilama/src/index.js';
 import { algilamayiBaslat } from '../src/algilama';
 import { katilimGetir } from '../src/bina';
 import { BaglantiDurumu, telefonKimligiGetir } from '../src/canliBaglanti';
+import { esigiOku, esikGetir, gYaz, ONERILEN_ESIK, useEsik } from '../src/esik';
 import { yenidenKatil } from '../src/katilim';
 import { RENKLER } from '../src/renkler';
 import { istek } from '../src/sunucu';
-
-// Eski hesabın kayıtlı eşiği ('esikDegeri') yeni hesaba uymaz, o yüzden anahtar değişti
-const ESIK_ANAHTARI = 'titresimEsigi';
-// K1 ve K2'nin seçtiği değer (g), algilama/src/ayarlar.js dosyasından gelir
-const ONERILEN_ESIK = AYARLAR.titresimEsigi;
-// Bunun altındaki titreşimde telefon zaten sabit sayılıyor
-const EN_KUCUK_ESIK = AYARLAR.sabitlikEsigi;
 
 const HABER_ARALIGI_MS = 3000; // aynı sarsıntıda sunucuya en sık 3 saniyede bir haber
 
@@ -48,9 +39,7 @@ export default function AnaEkran() {
   const [grafik, setGrafik] = useState(() => Array(CUBUK_SAYISI).fill(0));
   const [sonuc, setSonuc] = useState(ILK_SONUC);
   const [haberHatasi, setHaberHatasi] = useState('');
-  const [esik, setEsik] = useState(ONERILEN_ESIK);
-  const [esikGirdi, setEsikGirdi] = useState('');
-  const [esikHata, setEsikHata] = useState('');
+  const esik = useEsik();
   const [ayrintiAcik, setAyrintiAcik] = useState(false);
   const sonHaber = useRef(0);
   const durum = sonuc.sarsinti ? 'sarsinti' : sonuc.sabit ? 'sabit' : 'hareketli';
@@ -67,18 +56,18 @@ export default function AnaEkran() {
     }, [ayrintiAcik]),
   );
 
-  // Sunucuya bağlantı değişince de okunur, çünkü telefon kendiliğinden yeniden katılmış olabilir
-  useEffect(() => {
-    katilimGetir().then(setKatilim);
-  }, [baglanti]);
-
-  // Kaydedilmiş eşiği aç, uygulama kapanınca kaybolmasın
-  useEffect(() => {
-    AsyncStorage.getItem(ESIK_ANAHTARI).then((kayitli) => {
-      const deger = Number(kayitli);
-      if (kayitli && deger > 0) setEsik(deger);
-    });
-  }, []);
+  // Sunucuya bağlantı değişince de okunur, çünkü telefon kendiliğinden yeniden katılmış
+  // ya da yönetici eşiği telefon bağlı değilken değiştirmiş olabilir
+  useFocusEffect(
+    useCallback(() => {
+      katilimGetir()
+        .then((kayitli) => {
+          setKatilim(kayitli);
+          return kayitli && esigiOku(kayitli.binaKodu);
+        })
+        .catch(console.warn);
+    }, [baglanti]),
+  );
 
   // Ölçüm yalnızca bu ekran öndeyken çalışır
   useFocusEffect(
@@ -95,7 +84,7 @@ export default function AnaEkran() {
             (hata) => setHaberHatasi(`Haber gönderilemedi: ${hata.message}`),
           );
         }
-      }, esik);
+      }, esikGetir);
 
       // Ekranı her ölçümde değil saniyede 10 kez yeniliyoruz
       const zamanlayici = setInterval(() => {
@@ -109,24 +98,8 @@ export default function AnaEkran() {
         durdur();
         clearInterval(zamanlayici);
       };
-    }, [esik]),
+    }, []),
   );
-
-  function esikUygula() {
-    // Türkçe klavyede ondalık ayırıcı virgüldür
-    const deger = parseFloat(esikGirdi.trim().replace(',', '.'));
-    if (isNaN(deger) || deger < EN_KUCUK_ESIK || deger > 1) {
-      setEsikHata(`${EN_KUCUK_ESIK} ile 1 arasında bir değer girin.`);
-      return;
-    }
-    const yuvarlanmis = Number(deger.toFixed(4));
-    setEsik(yuvarlanmis);
-    // Önerilen değer saklanmaz, ayarlar.js değişince telefon da yeni değeri kullanır
-    if (yuvarlanmis === ONERILEN_ESIK) AsyncStorage.removeItem(ESIK_ANAHTARI);
-    else AsyncStorage.setItem(ESIK_ANAHTARI, String(yuvarlanmis));
-    setEsikGirdi('');
-    setEsikHata('');
-  }
 
   const algilamaYazisi =
     sonuc.oran === null ? 'Algılama hazırlanıyor, telefonu 10 saniye sabit bırak' : 'Algılama açık';
@@ -166,17 +139,7 @@ export default function AnaEkran() {
               <Text style={stil.esikDeger}>{gYaz(esik)}</Text>
             </View>
             <Text style={stil.bilgi}>Önerilen: {gYaz(ONERILEN_ESIK)}</Text>
-            {esik === ONERILEN_ESIK ? null : <Text style={stil.hata}>Bu telefonda farklı bir eşik kayıtlı!</Text>}
-            <TextInput
-              style={stil.girdi}
-              value={esikGirdi}
-              onChangeText={setEsikGirdi}
-              keyboardType="decimal-pad"
-              placeholder="Yeni değer, örnek: 0,08"
-              placeholderTextColor={RENKLER.soluk}
-            />
-            {esikHata ? <Text style={stil.hata}>{esikHata}</Text> : null}
-            <Dugme yazi="Eşiği kaydet" onPress={esikUygula} />
+            <Text style={stil.bilgi}>Bütün bina için geçerlidir, yönetici ekranından değiştirilir.</Text>
           </View>
 
           <View style={stil.satir}>
@@ -212,11 +175,6 @@ export default function AnaEkran() {
 }
 
 const DURUM_YAZISI = { sabit: 'Sabit', hareketli: 'Hareketli', sarsinti: 'Sarsıntı!' };
-
-/** 0.08 -> "0,08 g" */
-function gYaz(deger) {
-  return `${String(deger).replace('.', ',')} g`;
-}
 
 function BaglantiRozeti({ baglanti }) {
   const renk =
@@ -292,13 +250,5 @@ const stil = StyleSheet.create({
     backgroundColor: RENKLER.kutu,
   },
   ayrintilar: { fontSize: 16, fontWeight: '700', color: RENKLER.yazi },
-  girdi: {
-    borderRadius: 14,
-    backgroundColor: RENKLER.kutu,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    fontSize: 18,
-    color: RENKLER.yazi,
-  },
   hata: { fontSize: 15, color: RENKLER.alarm, fontWeight: '700' },
 });

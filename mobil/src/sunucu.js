@@ -3,10 +3,13 @@
 
 export const SUNUCU_ADRESI = process.env.EXPO_PUBLIC_SUNUCU_ADRESI ?? 'http://localhost:3000';
 
-/** Örnek: await istek('/saglik') ya da await istek('/telefonlar', { binaKodu, tur }) */
-export async function istek(yol, veri) {
+/**
+ * Örnek: await istek('/saglik') ya da await istek('/telefonlar', { binaKodu, tur })
+ * Veri varsa POST yollanır, başka yöntem gerekiyorsa üçüncü değer olarak yazılır.
+ */
+export async function istek(yol, veri, yontem = veri ? 'POST' : 'GET') {
   const cevap = await fetch(SUNUCU_ADRESI + yol, {
-    method: veri ? 'POST' : 'GET',
+    method: yontem,
     headers: { 'Content-Type': 'application/json' },
     body: veri ? JSON.stringify(veri) : undefined,
   });
