@@ -47,7 +47,8 @@ Adres: `ws://sunucu-adresi/canli`
 
 ## Uygulama kapalıyken
 
-Alarm kararı çıkınca sunucu, `NTFY_KONU` ayarlıysa ntfy.sh'ye de bildirim yollar. Konu `NTFY_KONU-BİNAKODU`, başlık `DEPREM UYARISI`, öncelik en yüksek (5). Sunucu cevabı beklemez, canlı bağlantıdan giden alarm bundan etkilenmez.
+- **Android:** ntfy uygulaması `GET /:kod/json` adresine bağlı kalır. Her satır bir JSON'dur: `open`, 45 saniyede bir `keepalive`, alarmda `message` (`DEPREM UYARISI`, öncelik 5). Son 60 saniyede kaçırılan alarm yeniden bağlanınca gelir.
+- **iPhone:** Sunucu demo binasının alarmını Bark'a yollar, cevabı beklemez.
 
 ## Gecikme
 

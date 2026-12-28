@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { AYARLAR } from '../ayarlar.js';
+import { barkYolla } from '../servisler/barkBildirimi.js';
 import { alarmiYolla } from '../servisler/canliBaglanti.js';
 import { alarmKarariVer } from '../servisler/cokluOnay.js';
-import { ntfyYolla } from '../servisler/ntfyBildirimi.js';
+import { ntfyYolla } from '../servisler/ntfyAkisi.js';
 import { pushYolla } from '../servisler/pushBildirimi.js';
-import { telefonBul } from '../veritabani.js';
+import { binaBul, telefonBul } from '../veritabani.js';
 
 export function sarsintiRotalari(db) {
   const rota = Router();
@@ -23,16 +24,15 @@ export function sarsintiRotalari(db) {
     const alarm = alarmKarariVer(db, telefon.bina_id, sunucuZamani);
     if (alarm) {
       alarmiYolla(telefon.bina_id, alarm);
+      ntfyYolla(telefon.bina_id, alarm);
 
-      // Push ve ntfy beklenmez (await yok), yoksa cevap ve canlı bağlantı gecikir
+      // Push ve Bark beklenmez (await yok), yoksa cevap ve canlı bağlantı gecikir
       const adresler = db
         .prepare("SELECT bildirim_adresi FROM telefonlar WHERE bina_id = ? AND tur = 'android' AND bildirim_adresi IS NOT NULL")
         .all(telefon.bina_id)
         .map((satir) => satir.bildirim_adresi);
       pushYolla(adresler, alarm);
-
-      const { kod } = db.prepare('SELECT kod FROM binalar WHERE id = ?').get(telefon.bina_id);
-      ntfyYolla(kod, AYARLAR.ntfy);
+      if (telefon.bina_id === binaBul(db, AYARLAR.demoBinasi.kod)?.id) barkYolla(AYARLAR.bark);
     }
 
     cevap.status(201).json({ id: Number(lastInsertRowid), alarm: alarm !== null });

@@ -5,15 +5,17 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import express from 'express';
 import { WebSocket } from 'ws';
 import { AYARLAR as ALGILAMA } from '../../algilama/src/ayarlar.js';
 import { AYARLAR } from '../src/ayarlar.js';
 import { binaBul, veritabaniAc } from '../src/veritabani.js';
 import { uygulamaOlustur } from '../src/uygulama.js';
+import { barkYolla } from '../src/servisler/barkBildirimi.js';
 import { canliBaglantiKur } from '../src/servisler/canliBaglanti.js';
 import { alarmKarariVer } from '../src/servisler/cokluOnay.js';
 import { gecikmeleriHesapla } from '../src/servisler/gecikme.js';
-import { ntfyYolla } from '../src/servisler/ntfyBildirimi.js';
+import { ntfyRotasi } from '../src/servisler/ntfyAkisi.js';
 import { pushYolla } from '../src/servisler/pushBildirimi.js';
 
 let db, sunucu, wss, adres;
@@ -242,70 +244,128 @@ test('S7: push doğru biçimde yollanır, geçersiz adres atlanır', async () =>
   assert.deepEqual(yollanan[0].data, { alarmId: 7 });
 });
 
-/** Sahte ntfy sunucusu açar, alarm başlatır. Alarmın telefona kaç ms'de ulaştığını verir. */
-async function ntfyIleAlarm(ntfyCevabi) {
+/** ntfy uygulaması gibi bina koduna abone olur, gelen satırları toplar. */
+async function ntfyDinle(kod, { sorgu = 'since=none', kok = adres } = {}) {
+  const kapat = new AbortController();
+  const cevap = await fetch(`http://${kok}/${kod}/json?${sorgu}`, { signal: kapat.signal });
+  const satirlar = [];
+  const okuma = (async () => {
+    let kalan = '';
+    for await (const parca of cevap.body.pipeThrough(new TextDecoderStream())) {
+      const parcalar = (kalan + parca).split('\n');
+      kalan = parcalar.pop();
+      satirlar.push(...parcalar.map((satir) => JSON.parse(satir)));
+    }
+  })().catch(() => {});
+  return { cevap, satirlar, okuma, alarmlar: () => satirlar.filter((s) => s.event === 'message'), kapat: () => kapat.abort() };
+}
+
+async function alarmBaslat(bina) {
+  const [bir, iki] = [await telefonAc(bina), await telefonAc(bina)];
+  await yolla('/sarsintilar', { telefonId: bir.id });
+  const { kod, veri } = await yolla('/sarsintilar', { telefonId: iki.id });
+  assert.equal(kod, 201);
+  assert.equal(veri.alarm, true);
+}
+
+test('ntfy: alarm yalnızca o binayı dinleyen telefonlara, en yüksek öncelikle gider', async () => {
+  const [bina, baska] = [await binaAc(), await binaAc()];
+  const [bir, iki, uzak] = [await ntfyDinle(bina.kod), await ntfyDinle(bina.kod), await ntfyDinle(baska.kod)];
+  await bekle(() => bir.satirlar[0]?.event === 'open');
+
+  await alarmBaslat(bina);
+  await bekle(() => bir.alarmlar().length && iki.alarmlar().length);
+  const alarm = bir.alarmlar()[0];
+  assert.equal(alarm.topic, bina.kod);
+  assert.equal(alarm.priority, 5);
+  assert.equal(alarm.title, 'DEPREM UYARISI');
+  assert.equal(alarm.message, 'Çök, kapan, tutun');
+  assert.equal(uzak.alarmlar().length, 0);
+
+  // Kısa süre kopan telefon dönünce alarmı alır, daha önce aldıysa ikinci kez almaz
+  const poll = async (since) => {
+    const dinleyen = await ntfyDinle(bina.kod, { sorgu: `poll=1&since=${since}` });
+    await dinleyen.okuma;
+    return dinleyen.alarmlar().length;
+  };
+  assert.equal(await poll('none'), 1);
+  assert.equal(await poll(alarm.id), 0);
+  for (const dinleyen of [bir, iki, uzak]) dinleyen.kapat();
+});
+
+test('ntfy: eski alarm tekrar yollanmaz, bilinmeyen bina 404 döner, boş bağlantıya yoklama gider', async () => {
+  const bina = await binaAc();
+  db.prepare('INSERT INTO alarmlar (bina_id, ilk_haber_zamani, ikinci_haber_zamani, karar_zamani) VALUES (?, 1, 1, ?)').run(
+    bina.id,
+    Date.now() - 61_000,
+  );
+  const ayri = createServer(express().use(ntfyRotasi(db, 20)));
+  await new Promise((hazir) => ayri.listen(0, hazir));
+  const dinleyen = await ntfyDinle(bina.kod, { kok: `localhost:${ayri.address().port}` });
+  await bekle(() => dinleyen.satirlar.filter((s) => s.event === 'keepalive').length >= 2);
+  assert.equal(dinleyen.alarmlar().length, 0);
+  dinleyen.kapat();
+  ayri.closeAllConnections();
+  ayri.close();
+
+  assert.equal((await al('/YOKYOK/json')).kod, 404);
+});
+
+test('Bark: yalnızca demo binasında, her iPhone için gider; bozulsa da alarm gecikmez', async () => {
   const gelenler = [];
-  const ntfy = createServer((istek, cevap) => {
+  let cevapla = (cevap) => cevap.end('{}');
+  const bark = createServer((istek, cevap) => {
     let govde = '';
     istek.on('data', (parca) => (govde += parca));
     istek.on('end', () => {
       gelenler.push(JSON.parse(govde));
-      ntfyCevabi?.(cevap);
+      cevapla(cevap);
     });
   });
-  await new Promise((hazir) => ntfy.listen(0, hazir));
-  const eski = AYARLAR.ntfy;
-  AYARLAR.ntfy = { adres: `http://localhost:${ntfy.address().port}`, konu: 'gizli', sureMs: 300 };
-  if (!ntfyCevabi) await new Promise((kapandi) => ntfy.close(kapandi)); // ntfy'ye hiç ulaşılamıyor
+  await new Promise((hazir) => bark.listen(0, hazir));
+  const eski = AYARLAR.bark;
+  AYARLAR.bark = { adres: `http://localhost:${bark.address().port}`, anahtarlar: ['bir', 'iki'], sureMs: 200 };
+  const eskiDemo = AYARLAR.demoBinasi;
 
   try {
-    const bina = await binaAc();
-    const [bir, iki] = [await telefonAc(bina), await telefonAc(bina)];
-    const canli = await canliBaglan(bina, bir);
-    await yolla('/sarsintilar', { telefonId: bir.id });
-    const basla = Date.now();
-    const { kod, veri } = await yolla('/sarsintilar', { telefonId: iki.id });
-    assert.equal(kod, 201);
-    assert.equal(veri.alarm, true);
-    await bekle(() => canli.alarmlar.length === 1);
-    const sure = Date.now() - basla;
-    canli.baglanti.close();
-    if (ntfyCevabi) await bekle(() => gelenler.length === 1);
-    await new Promise((bitti) => setTimeout(bitti, 400)); // ntfy'nin süresi dolsun
-    assert.equal((await al('/saglik')).kod, 200);
-    return { bina, gelenler, sure };
+    await alarmBaslat(await binaAc());
+    const demo = await binaAc();
+    AYARLAR.demoBinasi = { ad: demo.ad, kod: demo.kod };
+    await alarmBaslat(demo);
+    await bekle(() => gelenler.length === 2);
+    assert.deepEqual(gelenler.map((g) => g.device_key).sort(), ['bir', 'iki']); // öteki binanın alarmı gelmedi
+    assert.equal(gelenler[0].level, 'critical');
+    assert.equal(gelenler[0].call, '1');
+
+    const durumlar = {
+      'cevap vermiyor': () => {},
+      'hata dönüyor': (cevap) => cevap.writeHead(500).end(),
+      'ulaşılamıyor': null,
+    };
+    for (const [ad, davranis] of Object.entries(durumlar)) {
+      cevapla = davranis;
+      if (!davranis) AYARLAR.bark = { ...AYARLAR.bark, adres: 'http://localhost:1' };
+      const bina = await binaAc();
+      AYARLAR.demoBinasi = { ad: bina.ad, kod: bina.kod };
+      const canli = await canliBaglan(bina, await telefonAc(bina));
+      const basla = Date.now();
+      await alarmBaslat(bina);
+      await bekle(() => canli.alarmlar.length === 1);
+      assert.ok(Date.now() - basla < 180, `Bark ${ad}: alarm gecikti`);
+      canli.baglanti.close();
+      await new Promise((bitti) => setTimeout(bitti, 250)); // Bark'ın süresi dolsun
+      assert.equal((await al('/saglik')).kod, 200);
+    }
+
+    const adet = gelenler.length;
+    await barkYolla({ ...AYARLAR.bark, anahtarlar: [] });
+    assert.equal(gelenler.length, adet);
   } finally {
-    AYARLAR.ntfy = eski;
-    ntfy.closeAllConnections();
-    ntfy.close();
+    AYARLAR.bark = eski;
+    AYARLAR.demoBinasi = eskiDemo;
+    bark.closeAllConnections();
+    bark.close();
   }
-}
-
-test('ntfy: alarm, binanın gizli konusuna en yüksek öncelikle bir kez gider', async () => {
-  const { bina, gelenler } = await ntfyIleAlarm((cevap) => cevap.end('{}'));
-  assert.equal(gelenler.length, 1);
-  assert.equal(gelenler[0].topic, `gizli-${bina.kod}`);
-  assert.equal(gelenler[0].priority, 5);
-  assert.equal(gelenler[0].title, 'DEPREM UYARISI');
-  assert.equal(gelenler[0].message, 'Çök, kapan, tutun');
-});
-
-test('ntfy: cevap vermese, hata dönse ya da hiç ulaşılamasa da alarm gecikmez', async () => {
-  const durumlar = {
-    'cevap vermiyor': () => {},
-    'hata dönüyor': (cevap) => cevap.writeHead(500).end(),
-    'ulaşılamıyor': null,
-  };
-  for (const [ad, ntfyCevabi] of Object.entries(durumlar)) {
-    const { sure } = await ntfyIleAlarm(ntfyCevabi);
-    assert.ok(sure < 250, `${ad}: alarm ${sure} ms sürdü`);
-  }
-});
-
-test('ntfy: konu ayarlı değilse hiçbir şey yollanmaz', async (t) => {
-  const istekler = t.mock.method(globalThis, 'fetch');
-  await ntfyYolla('BEAT26', { adres: 'http://localhost:1', konu: undefined, sureMs: 300 });
-  assert.equal(istekler.mock.callCount(), 0);
 });
 
 test('S8: 15 saniye içinde ikinci alarm başlamaz', async () => {

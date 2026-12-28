@@ -3,6 +3,7 @@ import { binaRotalari } from './rotalar/binalar.js';
 import { telefonRotalari } from './rotalar/telefonlar.js';
 import { sarsintiRotalari } from './rotalar/sarsintilar.js';
 import { yoneticiRotalari } from './rotalar/yonetici.js';
+import { ntfyRotasi } from './servisler/ntfyAkisi.js';
 
 export function uygulamaOlustur(db) {
   const uygulama = express();
@@ -16,6 +17,8 @@ export function uygulamaOlustur(db) {
   uygulama.use('/binalar', yoneticiRotalari(db));
   uygulama.use('/telefonlar', telefonRotalari(db));
   uygulama.use('/sarsintilar', sarsintiRotalari(db));
+
+  uygulama.use(ntfyRotasi(db));
 
   uygulama.use((istek, cevap) => {
     cevap.status(404).json({ hata: 'Böyle bir adres yok' });
