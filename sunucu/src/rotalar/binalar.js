@@ -68,9 +68,10 @@ export function binaRotalari(db) {
       return cevap.status(400).json({ hata: `Eşik ${yaz(enAz)} ile ${yaz(enCok)} g arasında bir sayı olmalı` });
     }
 
-    db.prepare('UPDATE binalar SET alarm_bekleme_sn = ?, esik_g = ? WHERE id = ?').run(
+    db.prepare('UPDATE binalar SET alarm_bekleme_sn = ?, esik_g = ?, ayar_zamani = ? WHERE id = ?').run(
       alarmBeklemeSn ?? bina.alarmBeklemeSn,
       esikG ?? bina.esikG,
+      Math.max(Date.now(), bina.ayarZamani + 1), // her değişiklikte büyür, telefon eski cevabı ayırt eder
       bina.id,
     );
     ayariYolla(db, bina.id);

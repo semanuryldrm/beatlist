@@ -29,7 +29,9 @@ test('S12: demo binası bir kez oluşur, sunucu sıfırlansa da kod ve QR aynı 
   const ilk = await oku();
   assert.equal(ilk.ad, 'Demo Binası');
   assert.match(ilk.qr, /^data:image\/png;base64,/);
-  assert.deepEqual(await oku(), ilk);
+  const ikinci = await oku();
+  assert.deepEqual({ ...ikinci, ayarZamani: null }, { ...ilk, ayarZamani: null });
+  assert.ok(ikinci.ayarZamani >= ilk.ayarZamani); // telefonlar yeni sunucunun ayarını eski sanmasın
 });
 
 test('S12: sunucu düzenli olarak kendi /saglik adresine istek atar', async () => {

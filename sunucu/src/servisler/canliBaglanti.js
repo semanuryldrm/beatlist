@@ -81,7 +81,13 @@ export function ayariYolla(db, binaId) {
 }
 
 function ayarMesaji(db, binaId) {
-  const ayar = db.prepare('SELECT esik_g AS esikG, alarm_bekleme_sn AS alarmBeklemeSn FROM binalar WHERE id = ?').get(binaId);
+  const ayar = db
+    .prepare(
+      `SELECT kod AS binaKodu, esik_g AS esikG, alarm_bekleme_sn AS alarmBeklemeSn,
+              MAX(olusturma_zamani, ayar_zamani) AS ayarZamani
+       FROM binalar WHERE id = ?`,
+    )
+    .get(binaId);
   return JSON.stringify({ tip: 'ayar', ...ayar });
 }
 

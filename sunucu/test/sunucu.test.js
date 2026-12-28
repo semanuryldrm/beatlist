@@ -276,7 +276,8 @@ test('S8: bekleme süresi bina başına değişir ve hemen geçerli olur', async
   // Alarmdan sonra uzatılan süre o alarm için de geçerlidir
   const uzun = await degistir(`/binalar/${bina.kod}`, { alarmBeklemeSn: 60 });
   assert.equal(uzun.kod, 200);
-  assert.deepEqual(uzun.veri, { ...bina, alarmBeklemeSn: 60 });
+  assert.ok(uzun.veri.ayarZamani > bina.ayarZamani);
+  assert.deepEqual(uzun.veri, { ...bina, alarmBeklemeSn: 60, ayarZamani: uzun.veri.ayarZamani });
   assert.equal(sallama(159_999), null);
   assert.ok(sallama(160_000));
 
@@ -292,20 +293,21 @@ test('S8: eşik bina başına değişir, bağlı telefonlara gider', async () =>
   const [a, b] = [await binaAc('A'), await binaAc('B')];
   const [a1, b1] = [await telefonAc(a), await telefonAc(b, 'ios')];
   const [c1, c2] = [await canliBaglan(a, a1), await canliBaglan(b, b1)];
-  const ilkAyar = { tip: 'ayar', esikG: 0.08, alarmBeklemeSn: 15 };
+  const ilkAyar = (bina) => ({ tip: 'ayar', binaKodu: bina.kod, esikG: 0.08, alarmBeklemeSn: 15, ayarZamani: bina.ayarZamani });
   await bekle(() => c1.ayarlar.length && c2.ayarlar.length);
-  assert.deepEqual(c1.ayarlar, [ilkAyar]); // bağlanınca güncel ayar gelir
+  assert.deepEqual(c1.ayarlar, [ilkAyar(a)]); // bağlanınca güncel ayar gelir
 
   const { kod, veri } = await degistir(`/binalar/${a.kod}`, { esikG: 0.12 });
   assert.equal(kod, 200);
-  assert.deepEqual(veri, { ...a, esikG: 0.12 }); // gönderilmeyen süre değişmez
-  await degistir(`/binalar/${a.kod}`, { esikG: 0.1, alarmBeklemeSn: 30 });
+  assert.deepEqual(veri, { ...a, esikG: 0.12, ayarZamani: veri.ayarZamani }); // gönderilmeyen süre değişmez
+  const son = (await degistir(`/binalar/${a.kod}`, { esikG: 0.1, alarmBeklemeSn: 30 })).veri;
+  assert.ok(son.ayarZamani > veri.ayarZamani && veri.ayarZamani > a.ayarZamani); // aynı milisaniyede bile büyür
   await bekle(() => c1.ayarlar.length === 3);
   assert.deepEqual(c1.ayarlar.slice(1), [
-    { tip: 'ayar', esikG: 0.12, alarmBeklemeSn: 15 },
-    { tip: 'ayar', esikG: 0.1, alarmBeklemeSn: 30 },
+    { tip: 'ayar', binaKodu: a.kod, esikG: 0.12, alarmBeklemeSn: 15, ayarZamani: veri.ayarZamani },
+    { tip: 'ayar', binaKodu: a.kod, esikG: 0.1, alarmBeklemeSn: 30, ayarZamani: son.ayarZamani },
   ]);
-  assert.deepEqual(c2.ayarlar, [ilkAyar]); // başka binaya gitmez
+  assert.deepEqual(c2.ayarlar, [ilkAyar(b)]); // başka binaya gitmez
   for (const c of [c1, c2]) c.baglanti.close();
 });
 
