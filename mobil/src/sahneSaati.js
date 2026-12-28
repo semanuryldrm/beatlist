@@ -20,3 +20,13 @@ export function sahneSaatiKur(simdi = Date.now()) {
     return { saniye: kalinan.saniye + (simdi - kalinan.zaman) / 1000, videoAkiyor };
   };
 }
+
+/**
+ * Sıradaki yere geçer ve kaçıncı turda olunduğunu sayar. Son yerden başa dönülünce tur artar.
+ * Video kesilip birkaç yer geriden sürerse bu yeni tur sayılmaz.
+ */
+export function yereGec(onceki, sira, yerSayisi) {
+  if (sira === onceki.sira) return onceki;
+  const basaDondu = onceki.sira - sira > yerSayisi / 2;
+  return { sira, tur: basaDondu ? onceki.tur + 1 : onceki.tur };
+}
