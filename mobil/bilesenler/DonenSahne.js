@@ -2,6 +2,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useState } from 'react';
 import { AppState, Image, StyleSheet, View } from 'react-native';
 import { YERLER, yerSirasi } from '../src/alarmYerleri';
+import { medya } from '../src/medya';
 import { sahneSaatiKur } from '../src/sahneSaati';
 
 /**
@@ -10,7 +11,8 @@ import { sahneSaatiKur } from '../src/sahneSaati';
  */
 export function DonenSahne({ sira, onSiraDegisti, onOynatmaDegisti }) {
   const [videoAkiyor, setVideoAkiyor] = useState(false);
-  const video = useVideoPlayer(require('../assets/alarm/sahneler.mp4'), (v) => {
+  const [kaynak] = useState(() => medya('alarmVideosu'));
+  const video = useVideoPlayer(kaynak, (v) => {
     v.loop = true;
     // Video sessizdir ve alarm sesini kesmez
     v.muted = true;

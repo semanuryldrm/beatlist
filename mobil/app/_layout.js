@@ -6,6 +6,7 @@ import { yerelBildirimGoster } from '../src/bildirim';
 import { ayarGeldi } from '../src/binaAyari';
 import { BaglantiDurumu, canliBaglan, canliMesajGonder } from '../src/canliBaglanti';
 import { kayitliTelefonuTanit, yenidenKatil } from '../src/katilim';
+import { medyayiIndir } from '../src/medya';
 
 export default function Duzen() {
   const router = useRouter();
@@ -23,6 +24,10 @@ export default function Duzen() {
     if (yol.current !== '/alarm') router.navigate('/alarm');
     return true;
   }
+
+  useEffect(() => {
+    medyayiIndir().catch(console.warn);
+  }, []);
 
   // Bağlantı burada durur, böylece hangi ekran açık olursa olsun alarm gelir
   useEffect(() => {

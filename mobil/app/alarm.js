@@ -1,20 +1,23 @@
-import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
+import { useAudioPlayer } from 'expo-audio';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useReducer, useRef } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { DonenSahne } from '../bilesenler/DonenSahne';
 import { DuaBaloncugu } from '../bilesenler/DuaBaloncugu';
+import { alarmSesiniCal } from '../src/alarmCalici';
 import { DUALAR, YERLER } from '../src/alarmYerleri';
+import { medya } from '../src/medya';
 import { RENKLER } from '../src/renkler';
 import { yereGec } from '../src/sahneSaati';
-import { sessizAyariniKoru } from '../src/sesAyari';
+import { alarmSesAyariniYap, sessizAyariniKoru } from '../src/sesAyari';
 
 export default function Alarm() {
   const router = useRouter();
-  const player = useAudioPlayer(require('../assets/alarm.wav'));
+  const [ses] = useState(() => medya('alarmSesi'));
+  const player = useAudioPlayer(ses);
   const kenar = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [{ sira, tur }, setSira] = useReducer(
@@ -35,25 +38,13 @@ export default function Alarm() {
 
   // Ekran açık kaldıkça ses çalar ve titrer, çıkınca ikisi de durur
   useEffect(() => {
-    let acik = true;
-    player.loop = true;
-    // Sessizdeki telefonda ses çalmaz, bu telefonlar yalnızca titrer
-    setAudioModeAsync({ playsInSilentMode: false })
-      .catch(console.warn)
-      .finally(() => {
-        if (acik) player.play();
-      });
+    const sesiDurdur = alarmSesiniCal(player, alarmSesAyariniYap);
     Vibration.vibrate(500);
     const zamanlayici = setInterval(() => Vibration.vibrate(500), 1000);
     return () => {
-      acik = false;
       clearInterval(zamanlayici);
       Vibration.cancel();
-      try {
-        player.pause();
-      } catch {
-        // Ekran kapanırken oynatıcı zaten silinmişse ses de durmuştur
-      }
+      sesiDurdur();
     };
   }, [player]);
 
