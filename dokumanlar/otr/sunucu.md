@@ -15,7 +15,7 @@ Sunucu, telefonlardan gelen sarsıntı haberlerini toplar, alarm kararını veri
 
 | Tablo | İçindeki bilgi |
 |---|---|
-| `binalar` | Bina adı, bina kodu |
+| `binalar` | Bina adı, bina kodu, alarm bekleme süresi, titreşim eşiği |
 | `telefonlar` | Hangi bina, telefon türü, rol, bildirim adresi, cihaz kimliği |
 | `sarsintilar` | Hangi telefon, telefonun ve sunucunun saati |
 | `alarmlar` | Hangi bina, ilk ve ikinci haberin zamanı, karar zamanı |
@@ -30,18 +30,22 @@ Tek telefon düşebilir veya masaya çarpabilir. Bu yüzden alarm için **aynı 
 - **Alarm başlar:** Telefon 1 haber verir, 2 saniye sonra aynı binadaki Telefon 2 de haber verir.
 - **Alarm başlamaz:** Telefon 1 arka arkaya iki kez haber verir, başka telefondan haber gelmez.
 
-Alarmdan sonra **1 dakika** boyunca aynı bina için yeni alarm başlatılmaz. Bu sürede gelen haberler yine kaydedilir. Engel diğer binaları etkilemez.
+Alarmdan sonra **15 saniye** boyunca aynı bina için yeni alarm başlatılmaz. Bu sürede gelen haberler yine kaydedilir. Engel diğer binaları etkilemez. Yönetici bu süreyi 10 ile 60 saniye arasında, telefonların titreşim eşiğini 0,07 ile 0,30 g arasında değiştirebilir. Eşik başta 0,08 g'dir. Yeni değerler binadaki telefonlara canlı bağlantıyla gönderilir.
 
 ## Alarmın telefona ulaşması
 
-Alarm iki yoldan gönderilir. Canlı bağlantıda uygulama sunucuya sürekli bağlı kalır ve alarmı doğrudan alır. Push bildirimi ise Expo ve Google üzerinden gider, bu yüzden uygulama kapalıyken de ulaşabilir.
+Uygulama açıkken alarm canlı bağlantıdan gelir. Uygulama sunucuya sürekli bağlı kalır ve alarmı doğrudan alır. Bağlantı boş kalıp kopmasın diye sunucu 20 saniyede bir kısa bir mesaj yollar.
+
+Uygulama kapalıyken uyarı için telefona ücretsiz bir yardımcı uygulama kurulur. Android'de ntfy sunucumuza bağlı kalır ve alarmı doğrudan alır. iPhone'da sunucu, uyarıyı Bark üzerinden yollar. Bark şu an yalnızca demo binasında kullanılır.
+
+Android için Expo ve Google üzerinden giden push bildiriminin sunucu kodu da hazırdır, uygulama tarafı henüz tamamlanmamıştır.
 
 | Durum | Android | iPhone |
 |---|---|---|
-| Uygulama açık | Canlı bağlantı ve push | Canlı bağlantı |
-| Uygulama kapalı veya arka planda | Push | Uyarı gelmez |
+| Uygulama açık | Canlı bağlantı | Canlı bağlantı |
+| Uygulama kapalı veya arka planda | ntfy uygulaması | Bark uygulaması, demo binasında |
 
-Android'de aynı alarm iki yoldan da gelebilir. Her alarmın bir numarası vardır, uygulama aynı numara için alarm ekranını yalnızca bir kez açar.
+Uygulaması açık olan telefonda yardımcı uygulama da varsa iki uyarı birlikte gelebilir. Her alarmın bir numarası vardır, uygulamamız aynı numara için alarm ekranını yalnızca bir kez açar. Yardımcı uygulamalar yalnızca uyarı verir, sarsıntı ölçmez.
 
 ## Gecikmenin ölçülmesi
 
@@ -51,16 +55,17 @@ Süre hem ilk hem ikinci haberden itibaren hesaplanır. Cevabın sunucuya dönü
 
 Ölçüm, haber sunucuya geldiği anda başlar. Telefonun sarsıntıyı algılaması için geçen süre buna dahil değildir. Bu süre yaklaşık 1,5 saniyedir, çünkü masaya vurma ve telefonu elden alma yanlış alarm vermesin diye titreşimin en az 1,5 saniye sürmesi beklenir. Kullanıcının hissettiği toplam süre bu yüzden ölçülen gecikmeden daha uzundur. 1,5 saniyelik değer, deprem tablasında telefonla alınan tek bir sallama kaydı bilgisayarda çalıştırılarak ölçülmüştür, tabla testlerinden sonra güncellenecektir.
 
-**Ölçülen değer (ilk deneme, 27 Aralık):** Üç telefonla yapılan denemede sunucu 18 alarm kararı verdi, 13'ünde en az bir telefonda alarm başladı. Cevap gelen 36 ölçümde ortalama gecikme ikinci haberden itibaren 0,19 saniye (en az 0,12, en çok 0,68), ilk haberden itibaren 0,95 saniyedir. Art arda 5 alarmda hiçbir telefondan cevap gelmedi. Olası neden, boşta kalan canlı bağlantının kopmasıdır. Bu değerler 2. tur sonuçlarıyla güncellenecektir.
+**Ölçülen değer (ilk deneme, 27 Aralık):** Üç telefonla yapılan denemede sunucu 18 alarm kararı verdi, 13'ünde en az bir telefonda alarm başladı. Cevap gelen 36 ölçümde ortalama gecikme ikinci haberden itibaren 0,19 saniye (en az 0,12, en çok 0,68), ilk haberden itibaren 0,95 saniyedir. Art arda 5 alarmda hiçbir telefondan cevap gelmedi. Olası neden, boşta kalan canlı bağlantının kopmasıdır. Bunun için 28 Aralık'ta sunucuya düzenli mesaj eklenmiştir. Bu değerler 2. tur sonuçlarıyla güncellenecektir.
 
 ## Yapılan testler
 
-Sunucunun 23 otomatik testi geçmiştir. Testlerde çoklu onay, 5 saniye sınırı, 1 dakika engeli, alarmın yalnızca kendi binasına gitmesi, kopan telefonun yeniden bağlanması, aynı cihazın iki kez kaydolmaması, tanınmayan telefona hata yollanması, demo binası ve sunucunun uyanık tutulması denenmiştir. Push bildiriminin gerçek telefona ulaşması henüz denenmemiştir.
+Sunucunun 33 otomatik testi geçmiştir. Testlerde çoklu onay, 5 saniye sınırı, alarmdan sonraki bekleme süresi, yönetici ayarları, alarmın yalnızca kendi binasına gitmesi, kopan telefonun yeniden bağlanması, aynı cihazın iki kez kaydolmaması, tanınmayan telefona hata yollanması, demo binası, sunucunun uyanık tutulması, bağlantının düzenli mesajla açık tutulması ve yardımcı uygulamalara uyarı gönderilmesi denenmiştir. Uygulama kapalıyken gelen uyarılar gerçek telefonda henüz denenmemiştir.
 
 ## Sınırlar
 
 - Telefonların ve sunucunun internete bağlı olması gerekir.
-- iPhone'da uyarı için uygulama ekranda açık olmalıdır.
-- Push bildiriminin ulaşma süresi Expo ve Google'a bağlıdır, garanti edilemez.
+- Uygulama kapalıyken uyarı için telefonda ntfy veya Bark kurulu olmalıdır.
+- Bark ve push bildirimlerinin ulaşma süresi dış hizmetlere bağlıdır, garanti edilemez.
+- Yönetici ayarları şifre istemez. Bina kodunu bilen biri bekleme süresini ve eşiği değiştirebilir. Gerçek kullanımdan önce yönetici yetkisi eklenmelidir.
 - Sunucuya gelen isteklerde kimlik kontrolü yoktur. Sunucunun adresini ve bir telefonun numarasını bilen biri, o telefon adına haber yollayabilir. Gerçek kullanımdan önce kimlik doğrulama eklenmelidir.
 - Çoklu onay için binada uygulaması açık ve sabit duran en az iki telefon bulunmalıdır.
