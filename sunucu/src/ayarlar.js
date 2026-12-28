@@ -8,8 +8,13 @@ export const AYARLAR = {
   onaySuresiMs: 5_000,
   enAzTelefon: 2,
 
-  // Alarmdan sonra 15 saniye yeni alarm başlatılmaz (S8)
-  tekrarEngeliMs: 15_000,
+  // Alarmdan sonra bu süre boyunca yeni alarm başlatılmaz (S8).
+  // Yönetici her bina için en az ve en çok arasında değiştirebilir.
+  alarmBeklemeSn: { varsayilan: 15, enAz: 10, enCok: 60 },
+
+  // Telefonların titreşim eşiği (g), yönetici her bina için değiştirebilir.
+  // Varsayılan ve en az değer algilama/src/ayarlar.js ile aynı olmalı, test bunu denetler.
+  esikG: { varsayilan: 0.08, enAz: 0.07, enCok: 0.3 },
 
   // Her açılışta hazır olan bina, kodu değişirse basılı QR geçersiz olur (S12)
   demoBinasi: { ad: 'Demo Binası', kod: 'BEAT26' },
