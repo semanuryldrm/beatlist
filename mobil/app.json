@@ -5,6 +5,7 @@
     "scheme": "beatlist",
     "version": "0.1.0",
     "orientation": "portrait",
+    "icon": "./assets/simge/simge.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
@@ -12,6 +13,12 @@
     },
     "android": {
       "package": "com.beatlist.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/simge/simge-on.png",
+        "backgroundImage": "./assets/simge/simge-zemin.png",
+        "backgroundColor": "#17324F",
+        "monochromeImage": "./assets/simge/simge-tek-renk.png"
+      },
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO",
@@ -22,7 +29,21 @@
     },
     "plugins": [
       "expo-router",
-      "expo-notifications",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/simge/acilis.png",
+          "imageWidth": 200,
+          "backgroundColor": "#17324F"
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/simge/bildirim.png",
+          "color": "#C62828"
+        }
+      ],
       [
         "expo-camera",
         {
