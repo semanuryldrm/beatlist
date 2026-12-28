@@ -53,9 +53,11 @@ Telefon alarmı başlatınca sunucuya "alarm başladı" cevabı yollar. Gecikme,
 
 Süre hem ilk hem ikinci haberden itibaren hesaplanır. Cevabın sunucuya dönüş süresi de ölçüme dahildir.
 
-Ölçüm, haber sunucuya geldiği anda başlar. Telefonun sarsıntıyı algılaması için geçen süre buna dahil değildir. Bu süre yaklaşık 1,5 saniyedir, çünkü masaya vurma ve telefonu elden alma yanlış alarm vermesin diye titreşimin en az 1,5 saniye sürmesi beklenir. Kullanıcının hissettiği toplam süre bu yüzden ölçülen gecikmeden daha uzundur. 1,5 saniyelik değer, deprem tablasında telefonla alınan tek bir sallama kaydı bilgisayarda çalıştırılarak ölçülmüştür, tabla testlerinden sonra güncellenecektir.
+Ölçüm, haber sunucuya geldiği anda başlar. Telefonun sarsıntıyı algılaması için geçen süre buna dahil değildir. Bu süre yaklaşık 1,5 saniyedir, çünkü masaya vurma ve telefonu elden alma yanlış alarm vermesin diye titreşimin en az 1,5 saniye sürmesi beklenir. Kullanıcının hissettiği toplam süre bu yüzden ölçülen gecikmeden daha uzundur. 1,5 saniyelik değer, deprem tablasında telefonla alınan tek bir sallama kaydı bilgisayarda çalıştırılarak ölçülmüştür.
 
-**Ölçülen değer (ilk deneme, 27 Aralık):** Üç telefonla yapılan denemede sunucu 18 alarm kararı verdi, 13'ünde en az bir telefonda alarm başladı. Cevap gelen 36 ölçümde ortalama gecikme ikinci haberden itibaren 0,19 saniye (en az 0,12, en çok 0,68), ilk haberden itibaren 0,95 saniyedir. Art arda 5 alarmda hiçbir telefondan cevap gelmedi. Olası neden, boşta kalan canlı bağlantının kopmasıdır. Bunun için 28 Aralık'ta sunucuya düzenli mesaj eklenmiştir. Bu değerler 2. tur sonuçlarıyla güncellenecektir.
+**Test sonucu:** Güçlü sallama denemelerinin sunucu kayıtlarına göre, ilk haberden alarmın başlamasına kadar geçen süre 1. turda ortalama 0,90 saniye, 2. turda ortalama 1,24 saniyedir. İki değer de 3 saniyelik hedefin altındadır.
+
+**İlk deneme (27 Aralık):** Üç telefonla yapılan denemede sunucu 18 alarm kararı verdi, 13'ünde en az bir telefonda alarm başladı. Cevap gelen 36 ölçümde ortalama gecikme ikinci haberden itibaren 0,19 saniye (en az 0,12, en çok 0,68), ilk haberden itibaren 0,95 saniyedir. Art arda 5 alarmda hiçbir telefondan cevap gelmedi. Olası neden, boşta kalan canlı bağlantının kopmasıdır. Bunun için 28 Aralık'ta sunucuya düzenli mesaj eklenmiştir.
 
 ## Yapılan testler
 
