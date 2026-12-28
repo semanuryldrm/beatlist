@@ -8,7 +8,7 @@ Sunucu, telefonlardan gelen sarsıntı haberlerini toplar, alarm kararını veri
 2. **Telefon kaydı:** Sakin, QR'ı okutarak veya kodu yazarak binaya katılır.
 3. **Sarsıntı haberi:** Telefon sarsıntı algılayınca sunucuya kısa bir mesaj yollar. Ham sensör verisi gönderilmez.
 4. **Alarm kararı:** Sunucu haberleri çoklu onay kuralına göre değerlendirir.
-5. **Alarmın iletilmesi:** Alarm, canlı bağlantı ve push bildirimi ile gönderilir.
+5. **Alarmın iletilmesi:** Alarm, canlı bağlantı, ntfy, Bark ve push bildirimi ile gönderilir.
 6. **Kayıt:** Haberler, alarmlar ve telefonların cevapları zamanlarıyla saklanır.
 
 ## Veritabanı
@@ -61,7 +61,7 @@ Süre hem ilk hem ikinci haberden itibaren hesaplanır. Cevabın sunucuya dönü
 
 ## Yapılan testler
 
-Sunucunun 33 otomatik testi geçmiştir. Testlerde çoklu onay, 5 saniye sınırı, alarmdan sonraki bekleme süresi, yönetici ayarları, alarmın yalnızca kendi binasına gitmesi, kopan telefonun yeniden bağlanması, aynı cihazın iki kez kaydolmaması, tanınmayan telefona hata yollanması, demo binası, sunucunun uyanık tutulması, bağlantının düzenli mesajla açık tutulması ve yardımcı uygulamalara uyarı gönderilmesi denenmiştir. Uygulama kapalıyken gelen uyarılar gerçek telefonda henüz denenmemiştir.
+Sunucunun 33 otomatik testi geçmiştir. Testlerde çoklu onay, 5 saniye sınırı, alarmdan sonraki bekleme süresi, yönetici ayarları, alarmın yalnızca kendi binasına gitmesi, kopan telefonun yeniden bağlanması, aynı cihazın iki kez kaydolmaması, tanınmayan telefona hata yollanması, demo binası, sunucunun uyanık tutulması, bağlantının düzenli mesajla açık tutulması ve yardımcı uygulamalara uyarı gönderilmesi denenmiştir. Uygulama kapalıyken ntfy uyarısının kilitli bir Android telefona ulaştığı 28 Aralık'ta görülmüştür. iPhone'daki Bark uyarısı ve push bildirimi gerçek telefonda henüz doğrulanmamıştır.
 
 ## Sınırlar
 
