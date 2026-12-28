@@ -22,7 +22,7 @@ export default function Alarm() {
 
   // Yeni yerin yazısı sağdan kayarak gelir
   useEffect(() => {
-    kayma.setValue(60);
+    kayma.setValue(24);
     Animated.timing(kayma, { toValue: 0, duration: 220, useNativeDriver: true }).start();
   }, [sira, kayma]);
 
