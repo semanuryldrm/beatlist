@@ -20,6 +20,7 @@ export function algilayiciOlustur(ayarlar = AYARLAR) {
 
   let sabitYon = null; // telefon en son sabitken yerçekiminin yönü
   let yonDegisti = false; // o andan sonra telefon belirgin eğildi mi
+  let oranYettigiZaman = null; // titreşim sürerken oranın eşiği en son aştığı an
 
   function sifirla() {
     olcumler = [];
@@ -27,6 +28,7 @@ export function algilayiciOlustur(ayarlar = AYARLAR) {
     sonSabitZaman = null;
     sabitYon = null;
     yonDegisti = false;
+    oranYettigiZaman = null;
   }
 
   return {
@@ -74,12 +76,20 @@ export function algilayiciOlustur(ayarlar = AYARLAR) {
 
       const oran = staLtaOrani(titresimler, ayarlar);
 
+      // Sallama sürdükçe LTA da büyür ve oran 1-2 saniyede eşiğin altına iner.
+      // Aynı titreşim içinde oran bir kez yettiyse o titreşim bitene kadar yeterli say.
+      const suanki = sonSarsinti(titresimler, ayarlar);
+      if (suanki !== null && oranYeterliMi(oran, ayarlar)) oranYettigiZaman = zaman;
+      const oranYetti = suanki !== null && oranYettigiZaman !== null &&
+        oranYettigiZaman >= suanki.baslangic;
+
       const sarsinti =
         sabitYon !== null &&
         !yonDegisti &&
         !darbeVarMi(titresimler, ayarlar) &&
-        oranYeterliMi(oran, ayarlar) &&
+        oranYetti &&
         yeterinceUzunMu(titresimler, ayarlar) &&
+        surekliMi(titresimler, ayarlar) &&
         oncesindeSabitMiydi(titresimler, sonSabitZaman, ayarlar);
 
       return { sabit, titresim, oran, sarsinti };
@@ -92,6 +102,22 @@ function darbeVarMi(titresimler, ayarlar) {
   const sonZaman = titresimler[titresimler.length - 1].zaman;
   return titresimler.some(({ zaman, titresim }) =>
     zaman >= sonZaman - ayarlar.darbeSuresiMs && titresim > ayarlar.darbeEsigi);
+}
+
+/**
+ * Sallamada titreşim süre boyunca birbirine yakın büyüklüktedir. Art arda vurmada
+ * ise birkaç yüksek tepe ve aralarında sakinlik vardır, yani ortanca değer tepenin
+ * çok altında kalır. Oran kullanıldığı için vuruşun sert ya da hafif olması fark etmez.
+ */
+function surekliMi(titresimler, ayarlar) {
+  const sonZaman = titresimler[titresimler.length - 1].zaman;
+  const degerler = titresimler
+    .filter(({ zaman }) => zaman > sonZaman - ayarlar.enAzSureMs)
+    .map(({ titresim }) => titresim)
+    .sort((a, b) => a - b);
+  const ortanca = degerler[Math.floor(degerler.length / 2)];
+  const tepe = degerler[degerler.length - 1];
+  return ortanca >= ayarlar.enAzSureklilik * tepe;
 }
 
 /** Oran eşiği aşıldı mı? Eşik null ise hiçbir zaman aşılmaz. */
@@ -117,7 +143,7 @@ function oncesindeSabitMiydi(titresimler, sonSabitZaman, ayarlar) {
   if (sabitlikFarki >= 0 && sabitlikFarki <= ayarlar.sabitlikPayiMs) return true;
 
   // Kuvvetli eşik aşılmadan önce sabitlik hafif titreşimle bozulmuş olabilir.
-  // Yalnızca aynı, kesintisiz (300 ms toleranslı) titreşim dizisinin başına bak.
+  // Yalnızca aynı, kesintisiz (enFazlaBoslukMs toleranslı) titreşim dizisinin başına bak.
   // Kuvvetli eşik ve 1,5 saniye şartı aynen korunuyor.
   const hafif = sonSarsinti(titresimler, { ...ayarlar, titresimEsigi: ayarlar.sabitlikEsigi });
   if (hafif === null || hafif.baslangic > sarsinti.baslangic || hafif.bitis < sarsinti.bitis) return false;

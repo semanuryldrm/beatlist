@@ -351,8 +351,9 @@ test('A5: 2 g üzerindeki art arda darbeler 1,5 saniyeyi aşsa da alarm vermez',
     const x = zaman >= 11000 && zaman < 13000 && zaman % 200 === 0 ? 3.5 : 0;
     veri.push({ zaman, x, y: 0, z: 1 });
   }
-  // Engelin olmadığı aynı akış gerçekten yanlış alarm üretebilmelidir.
-  assert.equal(sarsintiVarMi(algilayicidanGecir(veri, { ...TEST_AYARLARI, darbeEsigi: Infinity })), true);
+  // Engellerin olmadığı aynı akış gerçekten yanlış alarm üretebilmelidir.
+  const engelsiz = { ...TEST_AYARLARI, darbeEsigi: Infinity, enAzSureklilik: 0 };
+  assert.equal(sarsintiVarMi(algilayicidanGecir(veri, engelsiz)), true);
   assert.equal(sarsintiVarMi(algilayicidanGecir(veri)), false);
 });
 
@@ -381,4 +382,28 @@ test('A5: tam 2 g sert darbe olarak sayılmaz', () => {
   assert.ok(ilk, 'eşit darbe eşiği alarmı engellememeli');
   assert.ok(ilk.zaman >= 11000 + TEST_AYARLARI.enAzSureMs &&
     ilk.zaman < 11000 + TEST_AYARLARI.darbeSuresiMs);
+});
+
+test('A7: 2 g altında kalan art arda vuruşlar alarm vermez', () => {
+  const veri = [];
+  for (let zaman = 0; zaman < 18000; zaman += 20) {
+    // Üç saniye boyunca 200 ms aralıkla 1 g'lik vuruş, sert darbe kuralına takılmaz.
+    const x = zaman >= 11000 && zaman < 14000 && zaman % 200 === 0 ? 1 : 0;
+    veri.push({ zaman, x, y: 0, z: 1 });
+  }
+  // Süreklilik kuralı olmasa aynı akış alarm veriyor.
+  assert.equal(sarsintiVarMi(algilayicidanGecir(veri, { ...TEST_AYARLARI, enAzSureklilik: 0 })), true);
+  assert.equal(sarsintiVarMi(algilayicidanGecir(veri)), false);
+});
+
+test('A7: sallama sürdükçe sonuç sarsıntı olarak kalır, durunca biter', () => {
+  const sonuclar = algilayicidanGecir(ornekOlcumler([
+    SAKIN, { sure: 8000, siddet: 0.3 }, { sure: 5000, siddet: 0 },
+  ]));
+  const ilk = sonuclar.findIndex((s) => s.sarsinti);
+  const sallanirken = sonuclar.slice(ilk).filter((s) => s.zaman < 19000);
+  // Bu sürede oran 3'ün altına iniyor ama titreşim kesilmediği için karar değişmiyor.
+  assert.ok(sallanirken.some((s) => s.oran < TEST_AYARLARI.oranEsigi));
+  assert.ok(sallanirken.every((s) => s.sarsinti));
+  assert.equal(sarsintiVarMi(sonuclar.filter((s) => s.zaman > 21000)), false);
 });

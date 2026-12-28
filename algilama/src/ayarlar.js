@@ -22,8 +22,9 @@ export const AYARLAR = {
   // Titreşim en az bu kadar sürmeli
   enAzSureMs: 1500,
 
-  // Bundan kısa sakin aralar aynı sarsıntının devamı sayılır
-  enFazlaBoslukMs: 300,
+  // Bundan kısa sakin aralar aynı sarsıntının devamı sayılır.
+  // A7: 300'den 450'ye çıktı, hafif sallamada titreşim ara ara eşiğin altına iniyor.
+  enFazlaBoslukMs: 450,
 
   // A5: 21 kayda göre önerilen ilk değerler; K1/K2'nin kalibrasyon deneyi.
   // Bu dalda bulunan 6 CSV ile doğrulandı; diğer 15 kayıt ve A7 bekleniyor.
@@ -35,6 +36,10 @@ export const AYARLAR = {
   // Son darbeSuresiMs içinde böyle bir ölçüm varsa alarm verilmez.
   darbeEsigi: 2,
   darbeSuresiMs: 3000,
+
+  // A7: son enAzSureMs içinde ortanca titreşim, en yüksek titreşimin en az bu kadarı
+  // olmalı. Sallamada sağlanır, 2 g'nin altında kalan art arda vuruşlarda sağlanmaz.
+  enAzSureklilik: 0.3,
 
   // Titreşim 3 saniye boyunca 0.07 g'nin altında kalırsa telefon "sabit" sayılır.
   // Bunlar başlangıç değerleri, kayıtlara bakınca değişebilir.
