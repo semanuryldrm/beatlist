@@ -22,6 +22,7 @@ npm test
 | `src/servisler/cokluOnay.js` | Alarm kararı ve tekrar engeli | S5, S8 |
 | `src/servisler/canliBaglanti.js` | WebSocket | S6 |
 | `src/servisler/pushBildirimi.js` | Android push bildirimi | S7 |
+| `src/servisler/ntfyBildirimi.js` | Uygulama kapalıyken ntfy bildirimi | S7 |
 | `src/servisler/gecikme.js` | Gecikme hesabı | S10 |
 | `src/servisler/demoBinasi.js` | Kodu hep aynı olan demo binası | S12 |
 | `src/servisler/uyanikTut.js` | Render'da sunucunun uyumasını önler | S12 |
@@ -55,6 +56,10 @@ Render'ı seçme nedenimiz: ücretsiz planı kredi kartı istemiyor, Node.js 24 
 3. **Deploy web service** düğmesine bas, sonra `/saglik` sayfasını aç.
 
 Uygulamada sunucu adresi `https://beatlist.onrender.com` olur, canlı bağlantı `wss://beatlist.onrender.com/canli` adresini kullanır.
+
+**Uygulama kapalıyken bildirim (ntfy)**
+
+Render'da **Environment** bölümüne `NTFY_KONU` eklenir, değeri tahmin edilemeyecek uzun bir yazıdır. Depoya yazılmaz. Telefonlar ücretsiz ntfy uygulamasında `NTFY_KONU-BEAT26` konusuna abone olur. Ayar boşsa hiçbir şey yollanmaz. ntfy.sh günde 250 mesaja izin verir.
 
 **Dikkat**
 

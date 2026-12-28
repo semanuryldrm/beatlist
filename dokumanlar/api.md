@@ -45,6 +45,10 @@ Adres: `ws://sunucu-adresi/canli`
 | Telefon → sunucu | `{ tip: "alarm-basladi", alarmId }` | Alarm çalmaya başlayınca | S10, M7 |
 | Telefon → sunucu | `{ tip: "guvendeyim", alarmId }` | Düğmeye basılınca (ek hedef) | M12 |
 
+## Uygulama kapalıyken
+
+Alarm kararı çıkınca sunucu, `NTFY_KONU` ayarlıysa ntfy.sh'ye de bildirim yollar. Konu `NTFY_KONU-BİNAKODU`, başlık `DEPREM UYARISI`, öncelik en yüksek (5). Sunucu cevabı beklemez, canlı bağlantıdan giden alarm bundan etkilenmez.
+
 ## Gecikme
 
 Bütün zamanlar sunucunun saatiyle tutulur, çünkü telefonların saatleri birbirinden farklı olabilir. Gecikme, `alarm-basladi` cevabının sunucuya geldiği an ile haberin geldiği an arasındaki süredir. 3 saniyelik hedefin ilk telefondan mı ikinci telefondan mı sayılacağına takım karar verecek, o yüzden ikisini de hesaplıyoruz.

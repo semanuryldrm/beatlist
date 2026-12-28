@@ -1,6 +1,8 @@
 import { Router } from 'express';
+import { AYARLAR } from '../ayarlar.js';
 import { alarmiYolla } from '../servisler/canliBaglanti.js';
 import { alarmKarariVer } from '../servisler/cokluOnay.js';
+import { ntfyYolla } from '../servisler/ntfyBildirimi.js';
 import { pushYolla } from '../servisler/pushBildirimi.js';
 import { telefonBul } from '../veritabani.js';
 
@@ -22,12 +24,15 @@ export function sarsintiRotalari(db) {
     if (alarm) {
       alarmiYolla(telefon.bina_id, alarm);
 
-      // Push beklenmez (await yok), yoksa cevap ve canlı bağlantı gecikir
+      // Push ve ntfy beklenmez (await yok), yoksa cevap ve canlı bağlantı gecikir
       const adresler = db
         .prepare("SELECT bildirim_adresi FROM telefonlar WHERE bina_id = ? AND tur = 'android' AND bildirim_adresi IS NOT NULL")
         .all(telefon.bina_id)
         .map((satir) => satir.bildirim_adresi);
       pushYolla(adresler, alarm);
+
+      const { kod } = db.prepare('SELECT kod FROM binalar WHERE id = ?').get(telefon.bina_id);
+      ntfyYolla(kod, AYARLAR.ntfy);
     }
 
     cevap.status(201).json({ id: Number(lastInsertRowid), alarm: alarm !== null });

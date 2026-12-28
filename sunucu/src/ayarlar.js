@@ -19,6 +19,9 @@ export const AYARLAR = {
   // Her açılışta hazır olan bina, kodu değişirse basılı QR geçersiz olur (S12)
   demoBinasi: { ad: 'Demo Binası', kod: 'BEAT26' },
 
+  // Uygulama kapalıyken gelen bildirim. Konu gizlidir, yalnızca Render ayarlarında durur.
+  ntfy: { adres: 'https://ntfy.sh', konu: process.env.NTFY_KONU, sureMs: 10_000 },
+
   // Render 15 dakika istek gelmezse uyutur, 10 dakikada bir istek atılır (S12)
   uyanikTutmaMs: 10 * 60_000,
 };

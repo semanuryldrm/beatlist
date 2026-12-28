@@ -13,6 +13,7 @@ import { uygulamaOlustur } from '../src/uygulama.js';
 import { canliBaglantiKur } from '../src/servisler/canliBaglanti.js';
 import { alarmKarariVer } from '../src/servisler/cokluOnay.js';
 import { gecikmeleriHesapla } from '../src/servisler/gecikme.js';
+import { ntfyYolla } from '../src/servisler/ntfyBildirimi.js';
 import { pushYolla } from '../src/servisler/pushBildirimi.js';
 
 let db, sunucu, wss, adres;
@@ -239,6 +240,72 @@ test('S7: push doğru biçimde yollanır, geçersiz adres atlanır', async () =>
   assert.equal(yollanan[0].priority, 'high');
   assert.equal(yollanan[0].channelId, 'alarm');
   assert.deepEqual(yollanan[0].data, { alarmId: 7 });
+});
+
+/** Sahte ntfy sunucusu açar, alarm başlatır. Alarmın telefona kaç ms'de ulaştığını verir. */
+async function ntfyIleAlarm(ntfyCevabi) {
+  const gelenler = [];
+  const ntfy = createServer((istek, cevap) => {
+    let govde = '';
+    istek.on('data', (parca) => (govde += parca));
+    istek.on('end', () => {
+      gelenler.push(JSON.parse(govde));
+      ntfyCevabi?.(cevap);
+    });
+  });
+  await new Promise((hazir) => ntfy.listen(0, hazir));
+  const eski = AYARLAR.ntfy;
+  AYARLAR.ntfy = { adres: `http://localhost:${ntfy.address().port}`, konu: 'gizli', sureMs: 300 };
+  if (!ntfyCevabi) await new Promise((kapandi) => ntfy.close(kapandi)); // ntfy'ye hiç ulaşılamıyor
+
+  try {
+    const bina = await binaAc();
+    const [bir, iki] = [await telefonAc(bina), await telefonAc(bina)];
+    const canli = await canliBaglan(bina, bir);
+    await yolla('/sarsintilar', { telefonId: bir.id });
+    const basla = Date.now();
+    const { kod, veri } = await yolla('/sarsintilar', { telefonId: iki.id });
+    assert.equal(kod, 201);
+    assert.equal(veri.alarm, true);
+    await bekle(() => canli.alarmlar.length === 1);
+    const sure = Date.now() - basla;
+    canli.baglanti.close();
+    if (ntfyCevabi) await bekle(() => gelenler.length === 1);
+    await new Promise((bitti) => setTimeout(bitti, 400)); // ntfy'nin süresi dolsun
+    assert.equal((await al('/saglik')).kod, 200);
+    return { bina, gelenler, sure };
+  } finally {
+    AYARLAR.ntfy = eski;
+    ntfy.closeAllConnections();
+    ntfy.close();
+  }
+}
+
+test('ntfy: alarm, binanın gizli konusuna en yüksek öncelikle bir kez gider', async () => {
+  const { bina, gelenler } = await ntfyIleAlarm((cevap) => cevap.end('{}'));
+  assert.equal(gelenler.length, 1);
+  assert.equal(gelenler[0].topic, `gizli-${bina.kod}`);
+  assert.equal(gelenler[0].priority, 5);
+  assert.equal(gelenler[0].title, 'DEPREM UYARISI');
+  assert.equal(gelenler[0].message, 'Çök, kapan, tutun');
+});
+
+test('ntfy: cevap vermese, hata dönse ya da hiç ulaşılamasa da alarm gecikmez', async () => {
+  const durumlar = {
+    'cevap vermiyor': () => {},
+    'hata dönüyor': (cevap) => cevap.writeHead(500).end(),
+    'ulaşılamıyor': null,
+  };
+  for (const [ad, ntfyCevabi] of Object.entries(durumlar)) {
+    const { sure } = await ntfyIleAlarm(ntfyCevabi);
+    assert.ok(sure < 250, `${ad}: alarm ${sure} ms sürdü`);
+  }
+});
+
+test('ntfy: konu ayarlı değilse hiçbir şey yollanmaz', async (t) => {
+  const istekler = t.mock.method(globalThis, 'fetch');
+  await ntfyYolla('BEAT26', { adres: 'http://localhost:1', konu: undefined, sureMs: 300 });
+  assert.equal(istekler.mock.callCount(), 0);
 });
 
 test('S8: 15 saniye içinde ikinci alarm başlamaz', async () => {
