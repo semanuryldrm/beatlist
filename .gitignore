@@ -8,6 +8,7 @@ web-build/
 expo-env.d.ts
 /mobil/android/
 /mobil/ios/
+/mobil/modules/*/android/build/
 *.apk
 *.aab
 

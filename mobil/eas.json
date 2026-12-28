@@ -11,6 +11,12 @@
       "android": {
         "buildType": "apk"
       }
+    },
+    "deneme": {
+      "extends": "preview",
+      "env": {
+        "BEATLIST_DENEME": "1"
+      }
     }
   }
 }
