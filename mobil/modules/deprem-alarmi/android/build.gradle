@@ -1,0 +1,21 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.beatlist.depremalarmi'
+version = '0.1.0'
+
+android {
+  namespace "com.beatlist.depremalarmi"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}
+
+dependencies {
+  implementation 'androidx.core:core-ktx:1.17.0'
+  // expo-notifications ile aynı sürüm olmalı
+  implementation 'com.google.firebase:firebase-messaging:25.0.1'
+}

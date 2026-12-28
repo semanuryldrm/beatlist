@@ -5,6 +5,7 @@ import { Dugme } from '../bilesenler/Dugme';
 import { Ekran } from '../bilesenler/Ekran';
 import { bildirimIzniIste } from '../src/bildirim';
 import { binaKoduGetir } from '../src/bina';
+import { tamEkranIzniIste } from '../src/depremAlarmi';
 import { RENKLER } from '../src/renkler';
 
 export default function Giris() {
@@ -20,7 +21,9 @@ export default function Giris() {
 
   async function izinIste() {
     const verildi = await bildirimIzniIste();
-    setIzinDurumu(verildi ? 'İzin verildi' : 'İzin verilmedi');
+    if (!verildi) return setIzinDurumu('İzin verilmedi');
+    // Kilitli ekranda alarmın açılması için Android 14 ayrıca bu izni ister
+    setIzinDurumu(tamEkranIzniIste() ? 'İzin verildi' : 'Açılan ayarda BeatList için tam ekran bildirimine de izin ver');
   }
 
   return (

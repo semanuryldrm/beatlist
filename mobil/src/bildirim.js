@@ -1,3 +1,5 @@
+import { isRunningInExpoGo } from 'expo';
+import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
@@ -32,8 +34,26 @@ export async function yerelBildirimGoster(baslik, metin) {
   });
 }
 
-/** Android telefonun push adresini verir. iPhone'da null döner. */
+let kayitliAdres = null;
+
+/**
+ * Android telefonun push adresini verir. iPhone'da ve Expo Go'da null döner.
+ * Adres alınamazsa da null döner, binaya katılma bu yüzden durmaz.
+ */
 export async function bildirimAdresiAl() {
-  // YAPILACAK (M9)
-  return null;
+  if (Platform.OS !== 'android' || isRunningInExpoGo()) return null;
+  if (kayitliAdres) return kayitliAdres;
+
+  try {
+    const projectId = Constants.expoConfig?.extra?.eas?.projectId;
+    const adres = await Promise.race([
+      Notifications.getExpoPushTokenAsync({ projectId }),
+      new Promise((_, reddet) => setTimeout(() => reddet(new Error('Süre doldu')), 5000)),
+    ]);
+    kayitliAdres = adres.data;
+    return kayitliAdres;
+  } catch (hata) {
+    console.warn('Bildirim adresi alınamadı:', hata.message);
+    return null;
+  }
 }

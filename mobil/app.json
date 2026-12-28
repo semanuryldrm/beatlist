@@ -41,7 +41,8 @@
         "expo-notifications",
         {
           "icon": "./assets/simge/bildirim.png",
-          "color": "#C62828"
+          "color": "#C62828",
+          "sounds": ["./assets/alarm.wav"]
         }
       ],
       [

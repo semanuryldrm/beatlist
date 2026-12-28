@@ -1,4 +1,5 @@
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
+import { useKeepAwake } from 'expo-keep-awake';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useReducer, useRef } from 'react';
@@ -8,11 +9,13 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { DonenSahne } from '../bilesenler/DonenSahne';
 import { DuaBaloncugu } from '../bilesenler/DuaBaloncugu';
 import { DUALAR, YERLER } from '../src/alarmYerleri';
+import { alarmKapandi } from '../src/depremAlarmi';
 import { RENKLER } from '../src/renkler';
 import { yereGec } from '../src/sahneSaati';
 import { sessizAyariniKoru } from '../src/sesAyari';
 
 export default function Alarm() {
+  useKeepAwake(); // Kilitli telefonda ekran birkaç saniye sonra yeniden kararmasın
   const router = useRouter();
   const player = useAudioPlayer(require('../assets/alarm.wav'));
   const kenar = useSafeAreaInsets();
@@ -26,6 +29,11 @@ export default function Alarm() {
   // Yazılar ekran genişliğine göre büyür, dar telefonda da tek satıra sığar
   const boy = (oran) => ({ fontSize: Math.min(width, 480) * oran });
   const kayma = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => alarmKapandi, []);
+
+  // Uygulama doğrudan bu ekranla açıldıysa geri dönülecek ekran yoktur
+  const kapat = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   // Yeni yerin yazısı sağdan kayarak gelir
   useEffect(() => {
@@ -89,7 +97,7 @@ export default function Alarm() {
             </Text>
           ))}
         </View>
-        <Pressable accessibilityRole="button" style={stil.kapat} onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" style={stil.kapat} onPress={kapat}>
           <Text style={stil.kapatYazi}>Kapat</Text>
         </Pressable>
       </View>

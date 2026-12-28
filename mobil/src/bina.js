@@ -4,7 +4,7 @@ const ANAHTAR = 'binaKodu';
 const KATILIM_ANAHTARI = 'katilim';
 const CIHAZ_ANAHTARI = 'cihazId';
 
-/** Katılımı telefona kaydeder: { binaKodu, binaAdi, telefonId, rol } */
+/** Katılımı telefona kaydeder: { binaKodu, binaAdi, telefonId, rol, bildirimAdresi } */
 export async function katilimSakla(katilim) {
   await AsyncStorage.setItem(ANAHTAR, katilim.binaKodu);
   await AsyncStorage.setItem(KATILIM_ANAHTARI, JSON.stringify(katilim));
