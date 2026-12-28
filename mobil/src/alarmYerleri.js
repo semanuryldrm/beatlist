@@ -3,7 +3,7 @@
 export const YER_SURESI = 2; // saniye
 export const GECIS_SURESI = 0.45; // Kamera her yerin son 0,45 saniyesinde sıradakine döner
 
-// resim: video açılana kadar ya da açılmazsa gösterilir
+// resim: video akmıyorken gösterilir
 export const YERLER = [
   {
     yer: 'OTURMA ODASI',
@@ -13,7 +13,7 @@ export const YERLER = [
   },
   {
     yer: 'MUTFAK',
-    yap: 'Masanın altına gir',
+    yap: 'Sağlam masa altına gir',
     kacin: 'Buzdolabından uzak dur',
     resim: require('../assets/alarm/mutfak.jpg'),
   },
@@ -25,7 +25,7 @@ export const YERLER = [
   },
   {
     yer: 'ÇOCUK ODASI',
-    yap: 'Masanın altına gir',
+    yap: 'Sağlam masa altına gir',
     kacin: 'Raflardan uzak dur',
     resim: require('../assets/alarm/cocuk.jpg'),
   },
@@ -37,7 +37,7 @@ export const YERLER = [
   },
   {
     yer: 'OKUL, İŞ YERİ',
-    yap: 'Sıranın altına gir',
+    yap: 'Sağlam sıra altına gir',
     kacin: 'Camdan uzak dur',
     resim: require('../assets/alarm/okul.jpg'),
   },

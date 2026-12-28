@@ -2,9 +2,10 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useState } from 'react';
 import { AppState, Image, StyleSheet, View } from 'react-native';
 import { YERLER, yerSirasi } from '../src/alarmYerleri';
+import { sahneSaatiKur } from '../src/sahneSaati';
 
 /**
- * Alarm ekranının arkasında dönen 3B sahneler. Video geç açılır ya da hiç açılmazsa
+ * Alarm ekranının arkasında dönen 3B sahneler. Video açılmazsa ya da yarıda durursa
  * aynı yerlerin resimleri aynı sırayla döner, ekran boş kalmaz.
  */
 export function DonenSahne({ sira, onSiraDegisti, onOynatmaDegisti }) {
@@ -17,12 +18,12 @@ export function DonenSahne({ sira, onSiraDegisti, onOynatmaDegisti }) {
   });
 
   useEffect(() => {
-    const baslangic = Date.now();
+    const oku = sahneSaatiKur();
     const zamanlayici = setInterval(() => {
-      const saniye = video.playing ? video.currentTime : (Date.now() - baslangic) / 1000;
-      onSiraDegisti(yerSirasi(saniye));
-      // Görüntü akmaya başlamadan video gösterilmez, yoksa resmin üstünde siyah kalabilir
-      if (video.playing && video.currentTime > 0.1) setVideoAkiyor(true);
+      const durum = oku({ videoSaniyesi: video.currentTime, hata: video.status === 'error' });
+      onSiraDegisti(yerSirasi(durum.saniye));
+      // Akmayan video gizlenir, yoksa eski görüntüsü resmin üstünde kalır ve yazıyla uyuşmaz
+      setVideoAkiyor(durum.videoAkiyor);
     }, 100);
     return () => clearInterval(zamanlayici);
   }, [video, onSiraDegisti]);
