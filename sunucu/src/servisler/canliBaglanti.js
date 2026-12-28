@@ -11,7 +11,7 @@ const binalar = new Map();
  * Açık uygulamalarla canlı bağlantıyı kurar. Adres: ws://.../canli
  * Mesaj biçimleri dokumanlar/api.md dosyasındadır.
  */
-export function canliBaglantiKur(sunucu, db) {
+export function canliBaglantiKur(sunucu, db, yoklamaAraligiMs = YOKLAMA_ARALIGI_MS) {
   const wss = new WebSocketServer({ server: sunucu, path: '/canli' });
 
   wss.on('connection', (baglanti) => {
@@ -48,7 +48,9 @@ export function canliBaglantiKur(sunucu, db) {
     baglanti.send(JSON.stringify({ tip: 'merhaba' }));
   });
 
-  // İnterneti sessizce kopan telefonlar "bağlı" görünmesin
+  // İnterneti sessizce kopan telefonlar "bağlı" görünmesin.
+  // Render ping'i telefona iletmiyor, kendisi cevaplıyor. Bu yüzden ayrıca normal bir mesaj da yollanır:
+  // boş duran bağlantı ağda kapanmaz, mesaj gelmezse telefon koptuğunu anlayıp yeniden bağlanır.
   const yoklama = setInterval(() => {
     for (const baglanti of wss.clients) {
       if (!baglanti.canli) {
@@ -57,8 +59,9 @@ export function canliBaglantiKur(sunucu, db) {
       }
       baglanti.canli = false;
       baglanti.ping();
+      baglanti.send(JSON.stringify({ tip: 'yokla' }));
     }
-  }, YOKLAMA_ARALIGI_MS);
+  }, yoklamaAraligiMs);
   wss.on('close', () => clearInterval(yoklama));
 
   return wss;

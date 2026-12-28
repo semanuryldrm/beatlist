@@ -34,6 +34,7 @@ Adres: `ws://sunucu-adresi/canli`
 | Sunucu → telefon | `{ tip: "merhaba" }` | Bağlantı açılınca | hazır |
 | Telefon → sunucu | `{ tip: "baglan", telefonId, cihazId }`, `cihazId` isteğe bağlı | Bağlantı açılınca ve her yeniden bağlanmada | S6, M7 |
 | Sunucu → telefon | `{ tip: "hata", hata }` | `baglan` ile gelen telefon kayıtlı değilse. Bu telefona alarm gelmez, uygulama yeniden kaydolmalıdır | S6, M7 |
+| Sunucu → telefon | `{ tip: "yokla" }` | 20 saniyede bir. 50 saniye hiç mesaj gelmezse uygulama yeniden bağlanır | S6, M7 |
 | Sunucu → telefon | `{ tip: "alarm", alarmId, kararZamani }` | Alarm kararı çıkınca | S6, M7 |
 | Telefon → sunucu | `{ tip: "alarm-basladi", alarmId }` | Alarm çalmaya başlayınca | S10, M7 |
 | Telefon → sunucu | `{ tip: "guvendeyim", alarmId }` | Düğmeye basılınca (ek hedef) | M12 |
