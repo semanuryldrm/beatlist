@@ -38,8 +38,11 @@ export function canliBaglantiKur(sunucu, db, yoklamaAraligiMs = YOKLAMA_ARALIGI_
         telefon = telefonBul(db, mesaj.telefonId) ?? null;
         // Kayıtlar silinip numara başka telefona verilmiş olabilir
         if (telefon && mesaj.cihazId && mesaj.cihazId !== telefon.cihaz_id) telefon = null;
-        if (telefon) listeyeEkle(telefon, baglanti);
-        else baglanti.send(JSON.stringify({ tip: 'hata', hata: 'Telefon bulunamadı' }));
+        if (telefon) {
+          listeyeEkle(telefon, baglanti);
+          // Kopukken değişen ayarı kaçırmasın
+          baglanti.send(ayarMesaji(db, telefon.bina_id));
+        } else baglanti.send(JSON.stringify({ tip: 'hata', hata: 'Telefon bulunamadı' }));
       } else if (mesaj?.tip === 'alarm-basladi' && telefon) {
         cevabiKaydet(db, mesaj.alarmId, telefon, geldigiZaman);
       }
@@ -69,7 +72,20 @@ export function canliBaglantiKur(sunucu, db, yoklamaAraligiMs = YOKLAMA_ARALIGI_
 
 /** Alarmı yalnızca o binanın bağlı telefonlarına yollar. */
 export function alarmiYolla(binaId, alarm) {
-  const mesaj = JSON.stringify({ tip: 'alarm', alarmId: alarm.id, kararZamani: alarm.kararZamani });
+  binayaYolla(binaId, JSON.stringify({ tip: 'alarm', alarmId: alarm.id, kararZamani: alarm.kararZamani }));
+}
+
+/** Binanın güncel ayarlarını o binanın bağlı telefonlarına yollar. */
+export function ayariYolla(db, binaId) {
+  binayaYolla(binaId, ayarMesaji(db, binaId));
+}
+
+function ayarMesaji(db, binaId) {
+  const ayar = db.prepare('SELECT esik_g AS esikG, alarm_bekleme_sn AS alarmBeklemeSn FROM binalar WHERE id = ?').get(binaId);
+  return JSON.stringify({ tip: 'ayar', ...ayar });
+}
+
+function binayaYolla(binaId, mesaj) {
   for (const baglanti of binalar.get(binaId)?.values() ?? []) {
     if (baglanti.readyState === WebSocket.OPEN) baglanti.send(mesaj);
   }

@@ -6,7 +6,9 @@ import { DatabaseSync } from 'node:sqlite';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { WebSocket } from 'ws';
-import { veritabaniAc } from '../src/veritabani.js';
+import { AYARLAR as ALGILAMA } from '../../algilama/src/ayarlar.js';
+import { AYARLAR } from '../src/ayarlar.js';
+import { binaBul, veritabaniAc } from '../src/veritabani.js';
 import { uygulamaOlustur } from '../src/uygulama.js';
 import { canliBaglantiKur } from '../src/servisler/canliBaglanti.js';
 import { alarmKarariVer } from '../src/servisler/cokluOnay.js';
@@ -61,6 +63,15 @@ async function yolla(yol, veri) {
   return { kod: cevap.status, veri: await cevap.json() };
 }
 
+async function degistir(yol, veri) {
+  const cevap = await fetch(`http://${adres}${yol}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(veri),
+  });
+  return { kod: cevap.status, veri: await cevap.json() };
+}
+
 async function al(yol) {
   const cevap = await fetch(`http://${adres}${yol}`);
   return { kod: cevap.status, veri: await cevap.json() };
@@ -84,15 +95,17 @@ async function bekle(kosul) {
 async function canliBaglan(bina, telefon) {
   const baglanti = new WebSocket(`ws://${adres}/canli`);
   const alarmlar = [];
+  const ayarlar = [];
   baglanti.on('message', (veri) => {
     const mesaj = JSON.parse(veri);
     if (mesaj.tip === 'alarm') alarmlar.push(mesaj);
+    if (mesaj.tip === 'ayar') ayarlar.push(mesaj);
   });
   await new Promise((acildi) => baglanti.once('open', acildi));
   const mesajYolla = (mesaj) => baglanti.send(JSON.stringify(mesaj));
   mesajYolla({ tip: 'baglan', telefonId: telefon.id });
   await bekle(async () => (await al(`/binalar/${bina.kod}/telefonlar`)).veri.find((t) => t.id === telefon.id).bagli);
-  return { baglanti, alarmlar, mesajYolla };
+  return { baglanti, alarmlar, ayarlar, mesajYolla };
 }
 
 // ---------- Kartlar ----------
@@ -247,6 +260,97 @@ test('S8: 15 saniye içinde ikinci alarm başlamaz', async () => {
   assert.ok(alarmKarariVer(db, baska.id, 101_000));
 
   assert.ok(sallama(115_000));
+});
+
+test('S8: bekleme süresi bina başına değişir ve hemen geçerli olur', async () => {
+  const [bina, baska] = [await binaAc(), await binaAc()];
+  const [bir, iki] = [await telefonAc(bina), await telefonAc(bina)];
+  assert.equal(bina.alarmBeklemeSn, 15);
+  const sallama = (zaman) => {
+    haberYaz(bir, zaman);
+    haberYaz(iki, zaman);
+    return alarmKarariVer(db, bina.id, zaman);
+  };
+  assert.ok(sallama(100_000));
+
+  // Alarmdan sonra uzatılan süre o alarm için de geçerlidir
+  const uzun = await degistir(`/binalar/${bina.kod}`, { alarmBeklemeSn: 60 });
+  assert.equal(uzun.kod, 200);
+  assert.deepEqual(uzun.veri, { ...bina, alarmBeklemeSn: 60 });
+  assert.equal(sallama(159_999), null);
+  assert.ok(sallama(160_000));
+
+  await degistir(`/binalar/${bina.kod}`, { alarmBeklemeSn: 10 });
+  assert.equal(sallama(169_999), null);
+  assert.ok(sallama(170_000));
+
+  assert.equal((await al(`/binalar/${bina.kod}`)).veri.alarmBeklemeSn, 10);
+  assert.equal((await al(`/binalar/${baska.kod}`)).veri.alarmBeklemeSn, 15);
+});
+
+test('S8: eşik bina başına değişir, bağlı telefonlara gider', async () => {
+  const [a, b] = [await binaAc('A'), await binaAc('B')];
+  const [a1, b1] = [await telefonAc(a), await telefonAc(b, 'ios')];
+  const [c1, c2] = [await canliBaglan(a, a1), await canliBaglan(b, b1)];
+  const ilkAyar = { tip: 'ayar', esikG: 0.08, alarmBeklemeSn: 15 };
+  await bekle(() => c1.ayarlar.length && c2.ayarlar.length);
+  assert.deepEqual(c1.ayarlar, [ilkAyar]); // bağlanınca güncel ayar gelir
+
+  const { kod, veri } = await degistir(`/binalar/${a.kod}`, { esikG: 0.12 });
+  assert.equal(kod, 200);
+  assert.deepEqual(veri, { ...a, esikG: 0.12 }); // gönderilmeyen süre değişmez
+  await degistir(`/binalar/${a.kod}`, { esikG: 0.1, alarmBeklemeSn: 30 });
+  await bekle(() => c1.ayarlar.length === 3);
+  assert.deepEqual(c1.ayarlar.slice(1), [
+    { tip: 'ayar', esikG: 0.12, alarmBeklemeSn: 15 },
+    { tip: 'ayar', esikG: 0.1, alarmBeklemeSn: 30 },
+  ]);
+  assert.deepEqual(c2.ayarlar, [ilkAyar]); // başka binaya gitmez
+  for (const c of [c1, c2]) c.baglanti.close();
+});
+
+test('S8: geçersiz eşik ve boş istek kaydedilmez', async () => {
+  const bina = await binaAc();
+  for (const ayar of [{ esikG: 0.069 }, { esikG: 0.31 }, { esikG: '0.1' }, { esikG: null }, { esikG: 0.1, alarmBeklemeSn: 5 }, {}]) {
+    assert.equal((await degistir(`/binalar/${bina.kod}`, ayar)).kod, 400);
+  }
+  assert.deepEqual((await al(`/binalar/${bina.kod}`)).veri, bina);
+});
+
+test('S8: eşiğin varsayılanı ve en az değeri algılama koduyla aynı', () => {
+  assert.equal(AYARLAR.esikG.varsayilan, ALGILAMA.titresimEsigi);
+  assert.equal(AYARLAR.esikG.enAz, ALGILAMA.sabitlikEsigi);
+});
+
+test('S8: geçersiz bekleme süresi kaydedilmez', async () => {
+  const bina = await binaAc();
+  for (const sure of [9, 61, 12.5, '20', null]) {
+    const { kod, veri } = await degistir(`/binalar/${bina.kod}`, { alarmBeklemeSn: sure });
+    assert.equal(kod, 400);
+    assert.equal(veri.hata, 'Bekleme süresi 10 ile 60 saniye arasında tam sayı olmalı');
+  }
+  assert.equal((await al(`/binalar/${bina.kod}`)).veri.alarmBeklemeSn, 15);
+  assert.equal((await degistir('/binalar/YANLIS', { alarmBeklemeSn: 20 })).kod, 404);
+});
+
+test('S8: eski veritabanındaki binalar varsayılan ayarlarla açılır, seçilen süre dosyada kalır', () => {
+  const klasor = mkdtempSync(join(tmpdir(), 'beatlist-'));
+  const dosya = join(klasor, 'eski.sqlite');
+  const eski = new DatabaseSync(dosya);
+  eski.exec('CREATE TABLE binalar (id INTEGER PRIMARY KEY AUTOINCREMENT, ad TEXT NOT NULL, kod TEXT NOT NULL UNIQUE, olusturma_zamani INTEGER NOT NULL)');
+  eski.exec("INSERT INTO binalar (ad, kod, olusturma_zamani) VALUES ('Eski', 'ESKI22', 1)");
+  eski.close();
+
+  const yeni = veritabaniAc(dosya);
+  assert.equal(binaBul(yeni, 'ESKI22').alarmBeklemeSn, 15);
+  assert.equal(binaBul(yeni, 'ESKI22').esikG, 0.08);
+  yeni.exec('UPDATE binalar SET alarm_bekleme_sn = 30');
+  yeni.close();
+
+  const tekrar = veritabaniAc(dosya);
+  assert.equal(binaBul(tekrar, 'ESKI22').alarmBeklemeSn, 30);
+  tekrar.close();
+  rmSync(klasor, { recursive: true });
 });
 
 test('S10: gecikme doğru hesaplanır', async () => {

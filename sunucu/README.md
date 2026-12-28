@@ -15,7 +15,7 @@ npm test
 | `src/uygulama.js` | Express uygulaması ve adresler | S1 |
 | `src/veritabani.js` | SQLite tabloları | S1 |
 | `src/ayarlar.js` | 5 sn, 2 telefon, 15 sn gibi sayılar | S5, S8 |
-| `src/rotalar/binalar.js` | Bina kaydı ve QR | S2 |
+| `src/rotalar/binalar.js` | Bina kaydı, QR, bekleme süresi ve eşik | S2, S8 |
 | `src/rotalar/telefonlar.js` | Telefon kaydı | S3 |
 | `src/rotalar/sarsintilar.js` | "Sarsıntı algıladım" mesajı | S4 |
 | `src/rotalar/yonetici.js` | Yönetici ekranının verileri | S11 |
@@ -59,6 +59,6 @@ Uygulamada sunucu adresi `https://beatlist.onrender.com` olur, canlı bağlantı
 **Dikkat**
 
 - Ücretsiz sunucu 15 dakika kullanılmazsa uyur, açılması yaklaşık bir dakika sürer. Demodan 10 dakika önce `/saglik` sayfasını aç.
-- Uyuyunca veya yeni kod yüklenince bütün kayıtlar silinir. Bina yeniden oluşturulur, telefonlar yeniden katılır. Test sonuçlarını hemen dışarı al.
+- Uyuyunca veya yeni kod yüklenince bütün kayıtlar silinir. Bina yeniden oluşturulur, telefonlar yeniden katılır, bekleme süresi 15 saniyeye, eşik 0,08 g'ye döner. Test sonuçlarını hemen dışarı al.
 - Test ve demo sırasında `main` dalına kod birleştirme, sunucu yeniden başlayabilir.
 - Yedek plan: sunucu bilgisayarda çalışır, telefonlar aynı telefonun internet paylaşımına bağlanır.
