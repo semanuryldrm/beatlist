@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Dugme } from '../bilesenler/Dugme';
 import { Ekran } from '../bilesenler/Ekran';
 import { bildirimIzniIste } from '../src/bildirim';
@@ -26,16 +26,21 @@ export default function Giris() {
   return (
     <Ekran baslik="BeatList" aciklama="Deprem sırasında binadaki herkesi uyarır." buyuk geri={null}>
       {binaKodu ? (
-        <>
-          <Dugme yazi="Ana ekran" onPress={() => router.push('/ana-ekran')} />
-          <Dugme ikincil yazi="Başka binaya katıl" onPress={() => router.push('/binaya-katil')} />
-        </>
+        <Dugme yazi="Ana ekran" onPress={() => router.push('/ana-ekran')} />
       ) : (
         <Dugme yazi="Devam" onPress={() => router.push('/binaya-katil')} />
       )}
-      <Dugme ikincil yazi="Bildirimlere izin ver" onPress={izinIste} />
+      <View style={stil.dugmeler}>
+        {binaKodu ? <Dugme kucuk yazi="Başka binaya katıl" onPress={() => router.push('/binaya-katil')} /> : null}
+        <Dugme kucuk yazi="Bildirimlere izin ver" onPress={izinIste} />
+        <Dugme kucuk yazi="Test modu" onPress={() => router.push('/test-modu')} />
+        <Dugme kucuk yazi="Yönetici" onPress={() => router.push('/yonetici')} />
+      </View>
       {izinDurumu ? <Text style={{ fontSize: 16, textAlign: 'center', color: RENKLER.soluk }}>{izinDurumu}</Text> : null}
-      <Dugme ikincil yazi="Test modu" onPress={() => router.push('/test-modu')} />
     </Ekran>
   );
 }
+
+const stil = StyleSheet.create({
+  dugmeler: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+});
