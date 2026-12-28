@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import { bildirimAdresiAl } from './bildirim';
 import { cihazIdGetir, katilimGetir, katilimSakla } from './bina';
+import { binaSec } from './binaAyari';
 import { telefonuTanit } from './canliBaglanti';
 import { istek } from './sunucu';
 
@@ -17,6 +18,7 @@ export async function binayaKatil(binaKodu, rol = 'sakin') {
 
   const katilim = { binaKodu, binaAdi: sonuc.binaAdi, telefonId: Number(sonuc.id), rol };
   await katilimSakla(katilim);
+  binaSec(binaKodu);
   telefonuTanit(katilim.telefonId, cihazId);
   return katilim;
 }
@@ -52,6 +54,7 @@ async function yenidenDene() {
 export async function kayitliTelefonuTanit() {
   const kayitli = await katilimGetir();
   if (!kayitli) return;
+  binaSec(kayitli.binaKodu);
   if (kayitli.telefonId === null) await yenidenKatil();
   else telefonuTanit(kayitli.telefonId, await cihazIdGetir());
 }

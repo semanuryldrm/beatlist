@@ -5,7 +5,15 @@ import { AyarCubugu } from '../bilesenler/AyarCubugu';
 import { Dugme } from '../bilesenler/Dugme';
 import { Ekran } from '../bilesenler/Ekran';
 import { katilimGetir } from '../src/bina';
-import { EN_BUYUK_ESIK, EN_KUCUK_ESIK, gYaz, ONERILEN_ESIK } from '../src/esik';
+import {
+  ayariOku,
+  binaSec,
+  EN_BUYUK_ESIK,
+  EN_KUCUK_ESIK,
+  gYaz,
+  ONERILEN_ESIK,
+  useBinaAyari,
+} from '../src/binaAyari';
 import { binayaKatil } from '../src/katilim';
 import { RENKLER } from '../src/renkler';
 import { istek } from '../src/sunucu';
@@ -13,7 +21,7 @@ import { istek } from '../src/sunucu';
 const YENILEME_MS = 3000;
 
 export default function Yonetici() {
-  const [bina, setBina] = useState(null); // { ad, kod, qr, alarmBeklemeSn, esikG }
+  const [bina, setBina] = useState(null); // { ad, kod, qr }
   const [ad, setAd] = useState('');
   const [kod, setKod] = useState('');
   const [telefonlar, setTelefonlar] = useState([]);
@@ -24,7 +32,11 @@ export default function Yonetici() {
   // Bu telefon daha önce yönetici olduysa kendi binası doğrudan açılır
   useEffect(() => {
     katilimGetir()
-      .then((kayitli) => (kayitli?.rol === 'yonetici' ? istek(`/binalar/${kayitli.binaKodu}`) : null))
+      .then((kayitli) => {
+        if (kayitli?.rol !== 'yonetici') return null;
+        binaSec(kayitli.binaKodu);
+        return istek(`/binalar/${kayitli.binaKodu}`);
+      })
       .then(setBina)
       .catch((sorun) => setHata(sorun.message));
   }, []);
@@ -40,6 +52,8 @@ export default function Yonetici() {
           const [yeniTelefonlar, yeniAlarmlar] = await Promise.all([
             istek(`/binalar/${bina.kod}/telefonlar`),
             istek(`/binalar/${bina.kod}/alarmlar`),
+            // Çubuklar başka yöneticinin değişikliğini de göstersin
+            ayariOku(bina.kod),
           ]);
           if (!acik) return;
           setTelefonlar(yeniTelefonlar);
@@ -122,7 +136,7 @@ export default function Yonetici() {
               </View>
             ))}
 
-            <BinaAyarlari key={bina.kod} bina={bina} />
+            <BinaAyarlari key={bina.kod} binaKodu={bina.kod} />
 
             <Text style={stil.baslik}>Alarm geçmişi</Text>
             {alarmlar.length === 0 ? <Text style={stil.yazi}>Henüz alarm yok.</Text> : null}
@@ -176,9 +190,10 @@ export default function Yonetici() {
 }
 
 /** Sunucunun göndermediği ayarın çubuğu gösterilmez, ekranın kalanı çalışır. */
-function BinaAyarlari({ bina }) {
-  const bekleme = Number.isFinite(bina.alarmBeklemeSn);
-  const esik = Number.isFinite(bina.esikG);
+function BinaAyarlari({ binaKodu }) {
+  const { alarmBeklemeSn, esikG } = useBinaAyari();
+  const bekleme = Number.isFinite(alarmBeklemeSn);
+  const esik = Number.isFinite(esikG);
   if (!bekleme && !esik) return null;
   return (
     <>
@@ -186,9 +201,9 @@ function BinaAyarlari({ bina }) {
       <Text style={stil.not}>Bu binadaki bütün telefonlar için geçerlidir.</Text>
       {bekleme ? (
         <AyarCubugu
-          binaKodu={bina.kod}
+          binaKodu={binaKodu}
           alan="alarmBeklemeSn"
-          ilkDeger={bina.alarmBeklemeSn}
+          deger={alarmBeklemeSn}
           baslik="Yeni alarm için bekleme"
           aciklama="Alarm çaldıktan sonra bu süre dolmadan yenisi çalmaz."
           enAz={10}
@@ -199,9 +214,9 @@ function BinaAyarlari({ bina }) {
       ) : null}
       {esik ? (
         <AyarCubugu
-          binaKodu={bina.kod}
+          binaKodu={binaKodu}
           alan="esikG"
-          ilkDeger={bina.esikG}
+          deger={esikG}
           baslik="Eşik değeri"
           aciklama={`Önerilen: ${gYaz(ONERILEN_ESIK)}. Küçüldükçe daha hafif sarsıntılar da alarm verebilir.`}
           enAz={EN_KUCUK_ESIK}

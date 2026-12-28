@@ -6,8 +6,8 @@ import Svg, { Line } from 'react-native-svg';
 import { Ekran } from '../bilesenler/Ekran';
 import { algilamayiBaslat } from '../src/algilama';
 import { katilimGetir } from '../src/bina';
+import { ayariOku, binaSec, esikGetir, gYaz, ONERILEN_ESIK, useEsik } from '../src/binaAyari';
 import { BaglantiDurumu, telefonKimligiGetir } from '../src/canliBaglanti';
-import { esigiOku, esikGetir, gYaz, ONERILEN_ESIK, useEsik } from '../src/esik';
 import { yenidenKatil } from '../src/katilim';
 import { RENKLER } from '../src/renkler';
 import { istek } from '../src/sunucu';
@@ -63,7 +63,9 @@ export default function AnaEkran() {
       katilimGetir()
         .then((kayitli) => {
           setKatilim(kayitli);
-          return kayitli && esigiOku(kayitli.binaKodu);
+          if (!kayitli) return;
+          binaSec(kayitli.binaKodu);
+          return ayariOku(kayitli.binaKodu);
         })
         .catch(console.warn);
     }, [baglanti]),
