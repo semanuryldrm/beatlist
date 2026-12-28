@@ -33,5 +33,22 @@ Sunucuya bağlanmak için `.env.example` dosyasını `.env` adıyla kopyala ve b
 | `src/binaAyari.js` | Binanın ortak eşiği ve bekleme süresi, yönetici değiştirir | M10, M11 |
 | `src/ayarDeposu.js` | Geç kalan cevabın yeni ayarı ezmesini önler | M10, M11 |
 | `src/algilama.js` | İvmeölçeri `algilama/` koduna bağlar | M11 |
+| `src/kapaliykenDinleme.js` | Uygulama kapalıyken ölçen Android koduna bağlar | M11 |
+| `modules/kapaliyken-dinleme/` | Uygulama kapalıyken ölçen Android kodu (Kotlin) | M11 |
 
 Paketlerin hepsi kurulu gelir. Yeni paket gerekirse `npm install` yerine `npx expo install paket-adi` kullan, SDK 58'e uyan sürümü seçer.
+
+## Uygulama kapalıyken dinleme (yalnızca Android)
+
+Giriş ekranındaki **Kapalıyken de dinle** düğmesi açar, aynı düğme durdurur. Uygulama arkadayken ya da ekran kilitliyken telefon ölçmeyi sürdürür ve sarsıntıyı sunucuya haber verir. Üstte "BeatList dinliyor" bildirimi durur. Uygulama öndeyken bu kod ölçmez, ana ekran eskisi gibi ölçer.
+
+- iPhone'da ve Expo Go'da düğme görünmez, APK gerekir.
+- Bu kod yalnızca haber verir. Kapalı telefonu ntfy çaldırır, bkz. `sunucu/README.md`.
+- Telefon yeniden başlarsa ya da uygulama ayarlardan zorla durdurulursa BeatList'i bir kez açmak gerekir.
+- `Algilayici.kt`, `algilama/src` kodunun aynısıdır. Orada bir adım değişirse burada da değişmeli. Eşikler ve süreler `algilama/src/ayarlar.js` dosyasından gelir, onlar için bir şey yapmak gerekmez.
+
+Telefondaki BeatList'e dokunmadan denemek için ayrı adla APK çıkar, "BeatList Deneme" olarak yanına kurulur:
+
+```bash
+npx eas-cli@latest build -p android --profile deneme
+```

@@ -3,23 +3,30 @@ import { bildirimAdresiAl } from './bildirim';
 import { cihazIdGetir, katilimGetir, katilimSakla } from './bina';
 import { binaSec } from './binaAyari';
 import { telefonuTanit } from './canliBaglanti';
+import { dinlemeyiYenile } from './kapaliykenDinleme';
 import { istek } from './sunucu';
 
-/** Telefonu binaya kaydeder, bilgileri saklar ve canlı bağlantıya tanıtır. */
-export async function binayaKatil(binaKodu, rol = 'sakin') {
-  const cihazId = await cihazIdGetir();
-  const sonuc = await istek('/telefonlar', {
+/** Sunucuya yollanan katılım isteği (POST /telefonlar) */
+export async function katilimIstegi(binaKodu, rol = 'sakin') {
+  return {
     binaKodu,
     tur: Platform.OS === 'ios' ? 'ios' : 'android',
     rol,
     bildirimAdresi: await bildirimAdresiAl(),
-    cihazId,
-  });
+    cihazId: await cihazIdGetir(),
+  };
+}
+
+/** Telefonu binaya kaydeder, bilgileri saklar ve canlı bağlantıya tanıtır. */
+export async function binayaKatil(binaKodu, rol = 'sakin') {
+  const veri = await katilimIstegi(binaKodu, rol);
+  const sonuc = await istek('/telefonlar', veri);
 
   const katilim = { binaKodu, binaAdi: sonuc.binaAdi, telefonId: Number(sonuc.id), rol };
   await katilimSakla(katilim);
   binaSec(binaKodu);
-  telefonuTanit(katilim.telefonId, cihazId);
+  telefonuTanit(katilim.telefonId, veri.cihazId);
+  dinlemeyiYenile(veri);
   return katilim;
 }
 
@@ -56,5 +63,9 @@ export async function kayitliTelefonuTanit() {
   if (!kayitli) return;
   binaSec(kayitli.binaKodu);
   if (kayitli.telefonId === null) await yenidenKatil();
-  else telefonuTanit(kayitli.telefonId, await cihazIdGetir());
+  else {
+    const veri = await katilimIstegi(kayitli.binaKodu, kayitli.rol);
+    telefonuTanit(kayitli.telefonId, veri.cihazId);
+    dinlemeyiYenile(veri);
+  }
 }
