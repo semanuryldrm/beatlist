@@ -51,9 +51,14 @@ export default function BinayaKatil() {
 
   if (kameraAcik && !kameraIzni?.granted) {
     return (
-      <Ekran baslik="Kamera izni" aciklama="QR okumak için kamera izni gerekiyor.">
+      <Ekran
+        baslik="Kamera izni"
+        aciklama="QR okumak için kamera izni gerekiyor."
+        buyuk
+        geri={() => setKameraAcik(false)}
+      >
         <Dugme yazi="İzin ver" onPress={kameraIzniIste} />
-        <Dugme yazi="Geri dön" onPress={() => setKameraAcik(false)} />
+        <Dugme ikincil yazi="Geri dön" onPress={() => setKameraAcik(false)} />
       </Ekran>
     );
   }
@@ -69,31 +74,40 @@ export default function BinayaKatil() {
         />
         <View style={stil.kameraAlt}>
           <Text style={stil.kameraYazi}>QR kodu kareye hizala</Text>
-          <Dugme yazi="Kapat" onPress={() => setKameraAcik(false)} />
+          <Dugme ikincil yazi="Kapat" onPress={() => setKameraAcik(false)} />
         </View>
       </View>
     );
   }
 
   return (
-    <Ekran baslik="Binaya katıl" aciklama="Bina kodunu yaz ya da QR kodu okut.">
+    <Ekran baslik="Binaya katıl" aciklama="Bina kodunu yaz ya da QR kodu okut." buyuk>
       <TextInput
         style={stil.girdi}
         value={kod}
         onChangeText={setKod}
         placeholder="Örnek: MS35MB"
+        placeholderTextColor={RENKLER.soluk}
         autoCapitalize="characters"
         autoCorrect={false}
       />
       {durum ? <Text style={stil.durum}>{durum}</Text> : null}
       <Dugme yazi="Katıl" onPress={katil} />
-      <Dugme yazi="QR ile tara" onPress={kamerayiAc} />
+      <Dugme ikincil yazi="QR ile tara" onPress={kamerayiAc} />
     </Ekran>
   );
 }
 
 const stil = StyleSheet.create({
-  girdi: { padding: 14, borderWidth: 1, borderRadius: 12, borderColor: RENKLER.soluk, fontSize: 20 },
+  girdi: {
+    padding: 14,
+    borderRadius: 16,
+    backgroundColor: RENKLER.kutu,
+    fontSize: 26,
+    fontWeight: '800',
+    textAlign: 'center',
+    color: RENKLER.yazi,
+  },
   durum: { fontSize: 16, color: RENKLER.soluk },
   kameraEkrani: { flex: 1, backgroundColor: '#000000' },
   kamera: { flex: 1 },

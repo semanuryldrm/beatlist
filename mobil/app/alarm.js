@@ -1,13 +1,14 @@
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, Text, useWindowDimensions, Vibration, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { DonenSahne } from '../bilesenler/DonenSahne';
 import { YERLER } from '../src/alarmYerleri';
 import { RENKLER } from '../src/renkler';
+import { sessizAyariniKoru } from '../src/sesAyari';
 
 export default function Alarm() {
   const router = useRouter();
@@ -49,13 +50,6 @@ export default function Alarm() {
       }
     };
   }, [player]);
-
-  // expo-video, iPhone'da video her başladığında sessiz tuşunu devre dışı bırakır.
-  // Sessizdeki telefon yine yalnızca titresin diye ayarı hemen ardından geri alırız.
-  const sessizAyariniKoru = useCallback(() => {
-    if (Platform.OS !== 'ios') return;
-    setTimeout(() => setAudioModeAsync({ playsInSilentMode: false }).catch(console.warn), 100);
-  }, []);
 
   return (
     <View style={stil.ekran}>

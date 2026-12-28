@@ -2,11 +2,9 @@ import { useLastNotificationResponse } from 'expo-notifications';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, Text } from 'react-native';
 import { yerelBildirimGoster } from '../src/bildirim';
 import { BaglantiDurumu, canliBaglan, canliMesajGonder } from '../src/canliBaglanti';
 import { kayitliTelefonuTanit, yenidenKatil } from '../src/katilim';
-import { RENKLER } from '../src/renkler';
 
 export default function Duzen() {
   const router = useRouter();
@@ -55,34 +53,7 @@ export default function Duzen() {
   return (
     <BaglantiDurumu.Provider value={baglanti}>
       <StatusBar style="auto" />
-      <Stack>
-        <Stack.Screen name="index" options={{ title: 'BeatList' }} />
-        <Stack.Screen name="binaya-katil" options={{ title: 'Binaya katıl' }} />
-        <Stack.Screen name="ana-ekran" options={{ title: 'Ana ekran' }} />
-        <Stack.Screen name="alarm" options={{ headerShown: false }} />
-        <Stack.Screen
-  name="test-modu"
-  options={{
-    title: 'Test modu',
-    headerBackVisible: false,
-    headerLeft: () => (
-      <Pressable
-        onPress={() => router.dismissTo('/')}
-        style={{
-          backgroundColor: RENKLER.ana,
-          paddingVertical: 8,
-          paddingHorizontal: 14,
-          borderRadius: 10,
-          marginRight: 8,
-        }}
-      >
-        <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700' }}>← Ana menü</Text>
-      </Pressable>
-    ),
-  }}
-/>
-        <Stack.Screen name="yonetici" options={{ title: 'Yönetici' }} />
-      </Stack>
+      <Stack screenOptions={{ headerShown: false }} />
     </BaglantiDurumu.Provider>
   );
 }

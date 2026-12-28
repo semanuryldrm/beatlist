@@ -24,18 +24,18 @@ export default function Giris() {
   }
 
   return (
-    <Ekran baslik="BeatList" aciklama="Deprem sırasında binadaki herkesi uyarır.">
-      <Dugme yazi="Bildirimlere izin ver" onPress={izinIste} />
-      {izinDurumu ? <Text style={{ fontSize: 16, textAlign: 'center', color: RENKLER.soluk }}>{izinDurumu}</Text> : null}
+    <Ekran baslik="BeatList" aciklama="Deprem sırasında binadaki herkesi uyarır." buyuk geri={null}>
       {binaKodu ? (
         <>
           <Dugme yazi="Ana ekran" onPress={() => router.push('/ana-ekran')} />
-          <Dugme yazi="Başka binaya katıl" onPress={() => router.push('/binaya-katil')} />
+          <Dugme ikincil yazi="Başka binaya katıl" onPress={() => router.push('/binaya-katil')} />
         </>
       ) : (
         <Dugme yazi="Devam" onPress={() => router.push('/binaya-katil')} />
       )}
-      <Dugme yazi="Test modu" onPress={() => router.push('/test-modu')} />
+      <Dugme ikincil yazi="Bildirimlere izin ver" onPress={izinIste} />
+      {izinDurumu ? <Text style={{ fontSize: 16, textAlign: 'center', color: RENKLER.soluk }}>{izinDurumu}</Text> : null}
+      <Dugme ikincil yazi="Test modu" onPress={() => router.push('/test-modu')} />
     </Ekran>
   );
 }
